@@ -1,0 +1,30 @@
+{
+  "name": "livepair",
+  "version": "1.0.0",
+  "description": "Local-first iPhone Live Photo (HEIC+MOV) & Android Motion Photo lossless year/month archiver, deduplicator, LAN uploader, and hover-to-play gallery for Windows.",
+  "type": "module",
+  "main": "src/server.js",
+  "bin": {
+    "livepair": "./src/cli.js"
+  },
+  "scripts": {
+    "start": "node src/server.js",
+    "cli": "node src/cli.js",
+    "test": "node --test test/archiver.test.js"
+  },
+  "keywords": [
+    "live-photo",
+    "heic",
+    "iphone-to-windows",
+    "motion-photo",
+    "photo-archiver",
+    "exif",
+    "deduplication",
+    "local-first"
+  ],
+  "author": "gxliu1997-bit",
+  "license": "MIT",
+  "engines": {
+    "node": ">=20.0.0"
+  }
+}

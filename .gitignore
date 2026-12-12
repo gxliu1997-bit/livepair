@@ -1,0 +1,7 @@
+node_modules/
+vault/
+demo-inbox/
+.livepair-uploads/
+*.env
+.DS_Store
+Thumbs.db
