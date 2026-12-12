@@ -4,7 +4,26 @@ import path from "node:path";
 import os from "node:os";
 import { fileURLToPath } from "node:url";
 import { exec } from "node:child_process";
-import { scanAndPlan, executeArchive, loadVaultIndex } from "./archiver.js";
+import {
+  scanAndPlan,
+  executeArchive,
+  loadVaultIndex,
+  saveVaultIndex,
+  syncHardlinkViews,
+  getVaultFileSignatures
+} from "./archiver.js";
+import {
+  AI_CATEGORIES,
+  rebuildVaultIntelligence,
+  queryVaultItems,
+  detectLocalOllamaVision,
+  runVisionDeepTagging
+} from "./ai-engine.js";
+import {
+  getWindowsDiskStats,
+  detectConnectedUsbDevices,
+  pullMediaFromMtpDevice
+} from "./usb-sync.js";
 import { generateQrSvg } from "./qrcode.js";
 import { createSampleFamilyInbox } from "./demo-fixtures.js";
 import { DESKTOP_HTML, MOBILE_UPLOAD_HTML } from "./ui.js";
@@ -17,36 +36,55 @@ const MIME_MAP = {
   ".jpeg": "image/jpeg",
   ".png": "image/png",
   ".webp": "image/webp",
+  ".gif": "image/gif",
+  ".bmp": "image/bmp",
+  ".avif": "image/avif",
   ".heic": "image/heic",
   ".heif": "image/heif",
+  ".dng": "image/x-adobe-dng",
   ".mov": "video/quicktime",
   ".mp4": "video/mp4",
-  ".m4v": "video/mp4"
+  ".m4v": "video/mp4",
+  ".webm": "video/webm",
+  ".3gp": "video/3gpp",
+  ".avi": "video/x-msvideo",
+  ".mkv": "video/x-matroska"
 };
 
 function getLanUrls(port) {
   const nets = os.networkInterfaces();
-  const urls = [];
-  for (const list of Object.values(nets)) {
+  const candidates = [];
+  for (const [ifName, list] of Object.entries(nets)) {
     for (const iface of list || []) {
-      if (iface.family === "IPv4" && !iface.internal) {
-        urls.push(`http://${iface.address}:${port}/mobile`);
-      }
+      if (iface.family !== "IPv4" || iface.internal) continue;
+      const ip = iface.address;
+      if (ip.startsWith("169.254.")) continue; // Skip APIPA link-local
+      // Deprioritize TUN / virtual adapters (198.18.0.0/15, WSL/Hyper-V/Clash) and prioritize 192.168.x.x home Wi-Fi
+      const isVirtual = ip.startsWith("198.18.") || ip.startsWith("198.19.") || /tun|clash|mihomo|sing|vethernet|wsl|vmware|vbox/i.test(ifName);
+      const priority = isVirtual ? 3 : ip.startsWith("192.168.") ? 0 : ip.startsWith("10.") ? 1 : 2;
+      candidates.push({ url: `http://${ip}:${port}/mobile`, priority });
     }
   }
+  candidates.sort((a, b) => a.priority - b.priority);
+  const urls = candidates.map((c) => c.url);
   if (!urls.length) urls.push(`http://127.0.0.1:${port}/mobile`);
   return urls;
 }
 
 function listWindowsDrives() {
   if (process.platform !== "win32") return [{ name: "/", path: "/" }];
+  const stats = getWindowsDiskStats();
+  if (stats.length) {
+    return stats.map((d) => ({
+      name: `${d.root} 本地磁盘 (可用 ${d.freeGB} GB / 共 ${d.totalGB} GB)`,
+      path: d.root
+    }));
+  }
   const drives = [];
   for (let code = 67; code <= 90; code++) {
     const letter = String.fromCharCode(code);
     const root = `${letter}:\\`;
-    if (fs.existsSync(root)) {
-      drives.push({ name: `${letter}:\\ 本地磁盘`, path: root });
-    }
+    if (fs.existsSync(root)) drives.push({ name: `${letter}:\\ 本地磁盘`, path: root });
   }
   return drives;
 }
@@ -65,8 +103,8 @@ function readJsonBody(req) {
     let len = 0;
     req.on("data", (chunk) => {
       len += chunk.length;
-      if (len > 5 * 1024 * 1024) {
-        reject(new Error("Payload too large"));
+      if (len > 25 * 1024 * 1024) {
+        reject(new Error("JSON payload too large"));
         req.destroy();
         return;
       }
@@ -112,6 +150,41 @@ function streamByteSlice(req, res, filePath, sliceStart, sliceLength, mimeType) 
   fs.createReadStream(filePath, { start: sliceStart, end: sliceStart + sliceLength - 1 }).pipe(res);
 }
 
+function computeVaultFacets(items, smartAlbums = []) {
+  const active = items.filter((it) => !it.quarantined);
+  const quarantinedCount = items.filter((it) => it.quarantined).length;
+
+  const years = {};
+  const albums = {};
+  const aiCategories = {};
+  const eventAlbums = {};
+  let clutterAndBurstCount = 0;
+  let featuredCount = 0;
+
+  for (const it of active) {
+    years[it.year] = (years[it.year] || 0) + 1;
+    const alb = it.album || "相机胶卷";
+    albums[alb] = (albums[alb] || 0) + 1;
+    if (it.aiCategory) aiCategories[it.aiCategory] = (aiCategories[it.aiCategory] || 0) + 1;
+    if (it.eventAlbum) eventAlbums[it.eventAlbum] = (eventAlbums[it.eventAlbum] || 0) + 1;
+    if (it.curationStatus === "clutter" || it.curationStatus === "burst_extra") clutterAndBurstCount++;
+    if (it.curationStatus === "featured") featuredCount++;
+  }
+
+  return {
+    totalActive: active.length,
+    quarantinedCount,
+    clutterAndBurstCount,
+    featuredCount,
+    years,
+    albums,
+    aiCategories,
+    aiCategoryMeta: AI_CATEGORIES,
+    eventAlbums,
+    smartAlbums
+  };
+}
+
 export function createLivePairServer(options = {}) {
   const port = Number(options.port || process.env.PORT || 4570);
   let activeVaultDir = path.resolve(options.vaultDir || path.join(PROJECT_ROOT, "vault"));
@@ -137,11 +210,17 @@ export function createLivePairServer(options = {}) {
       }
 
       if (pathname === "/api/info" && method === "GET") {
+        const ollama = await detectLocalOllamaVision();
+        const disks = getWindowsDiskStats();
+        const index = loadVaultIndex(activeVaultDir);
         sendJson(res, {
           ok: true,
           defaultSrc: defaultSrcDir,
           defaultVault: activeVaultDir,
-          lanUrls: getLanUrls(port)
+          lanUrls: getLanUrls(port),
+          disks,
+          ollama,
+          vaultCount: index.items.filter((i) => !i.quarantined).length
         });
         return;
       }
@@ -149,6 +228,45 @@ export function createLivePairServer(options = {}) {
       if (pathname === "/api/qr" && method === "GET") {
         const text = url.searchParams.get("text") || `http://127.0.0.1:${port}/mobile`;
         sendJson(res, { ok: true, svg: generateQrSvg(text, 210) });
+        return;
+      }
+
+      if (pathname === "/api/usb/devices" && method === "GET") {
+        const devices = detectConnectedUsbDevices();
+        sendJson(res, { ok: true, devices });
+        return;
+      }
+
+      if (pathname === "/api/usb/sync" && method === "POST") {
+        const body = await readJsonBody(req);
+        const vault = path.resolve(String(body.vaultDir || activeVaultDir));
+        activeVaultDir = vault;
+        const devName = String(body.deviceName || "").trim();
+        const devPath = String(body.devicePath || "").trim();
+        const isMtp = Boolean(body.isMtp);
+
+        if (!devName && !devPath) {
+          sendJson(res, { ok: false, error: "请先选择已连接的 USB 设备" }, 400);
+          return;
+        }
+
+        if (!isMtp && devPath && fs.existsSync(devPath)) {
+          // Removable drive with drive letter -> direct lossless archive
+          const archiveResult = executeArchive(devPath, vault, { folderLayout: body.folderLayout || "year-month" });
+          sendJson(res, { ok: true, mode: "filesystem", pulled: archiveResult.archivedCount, archiveResult });
+          return;
+        }
+
+        // Windows MTP/PTP USB Phone (iPhone / Android without drive letter)
+        const stagingDir = path.join(uploadStagingRoot, `usb_${Date.now().toString(36)}`);
+        const { names } = getVaultFileSignatures(vault);
+        try {
+          const pullRes = pullMediaFromMtpDevice(devName || devPath, stagingDir, Array.from(names));
+          const archiveResult = executeArchive(stagingDir, vault, { folderLayout: body.folderLayout || "year-month" });
+          sendJson(res, { ok: true, mode: "mtp", pullRes, archiveResult });
+        } finally {
+          fs.rmSync(stagingDir, { recursive: true, force: true });
+        }
         return;
       }
 
@@ -211,10 +329,171 @@ export function createLivePairServer(options = {}) {
         return;
       }
 
+      // Gallery + AI Multi-Facet Query
       if (pathname === "/api/gallery" && method === "GET") {
         const vault = path.resolve(String(url.searchParams.get("vault") || activeVaultDir));
         const index = loadVaultIndex(vault);
-        sendJson(res, { ok: true, vaultDir: vault, items: index.items });
+        // Upgrade older v1 items transparently if needed
+        if (index.items.length && !index.items[0].aiCategory) {
+          index.items = rebuildVaultIntelligence(index.items);
+          saveVaultIndex(vault, index);
+        }
+        const facets = computeVaultFacets(index.items, index.smartAlbums || []);
+        const filtered = queryVaultItems(index.items, {
+          query: url.searchParams.get("q") || "",
+          year: url.searchParams.get("year") || "all",
+          unitType: url.searchParams.get("type") || "all",
+          album: url.searchParams.get("album") || "all",
+          aiCategory: url.searchParams.get("cat") || "all",
+          eventAlbum: url.searchParams.get("event") || "all",
+          hideClutterAndBurst: url.searchParams.get("clean") === "1",
+          onlyQuarantined: url.searchParams.get("quarantined") === "1"
+        });
+        sendJson(res, { ok: true, vaultDir: vault, items: filtered, facets });
+        return;
+      }
+
+      // Save / Delete Dynamic Smart Albums
+      if (pathname === "/api/smart-albums" && method === "POST") {
+        const body = await readJsonBody(req);
+        const vault = path.resolve(String(body.vaultDir || activeVaultDir));
+        const index = loadVaultIndex(vault);
+        const name = String(body.name || "").trim().slice(0, 40);
+        const query = String(body.query || "").trim().slice(0, 160);
+        if (!name || !query) {
+          sendJson(res, { ok: false, error: "请输入智能相册名称与查询条件" }, 400);
+          return;
+        }
+        index.smartAlbums = index.smartAlbums || [];
+        index.smartAlbums.push({ id: "sa_" + Date.now().toString(36), name, query });
+        saveVaultIndex(vault, index);
+        sendJson(res, { ok: true, smartAlbums: index.smartAlbums });
+        return;
+      }
+
+      if (pathname === "/api/smart-albums" && method === "DELETE") {
+        const vault = path.resolve(String(url.searchParams.get("vault") || activeVaultDir));
+        const id = String(url.searchParams.get("id") || "");
+        const index = loadVaultIndex(vault);
+        index.smartAlbums = (index.smartAlbums || []).filter((s) => s.id !== id);
+        saveVaultIndex(vault, index);
+        sendJson(res, { ok: true, smartAlbums: index.smartAlbums });
+        return;
+      }
+
+      // Safe Quarantine / Restore of Clutter & Redundant Burst Shots (never hard-deletes originals!)
+      if (pathname === "/api/curation/quarantine" && method === "POST") {
+        const body = await readJsonBody(req);
+        const vault = path.resolve(String(body.vaultDir || activeVaultDir));
+        const ids = Array.isArray(body.ids) ? new Set(body.ids) : null;
+        const autoClutter = Boolean(body.autoClutter);
+        const index = loadVaultIndex(vault);
+        let moved = 0;
+
+        for (const it of index.items) {
+          if (it.quarantined) continue;
+          const match = ids ? ids.has(it.id) : (autoClutter && (it.curationStatus === "clutter" || it.curationStatus === "burst_extra"));
+          if (match) {
+            it.quarantined = true;
+            moved++;
+          }
+        }
+        syncHardlinkViews(vault, index.items);
+        saveVaultIndex(vault, index);
+        sendJson(res, { ok: true, quarantinedCount: moved });
+        return;
+      }
+
+      if (pathname === "/api/curation/restore" && method === "POST") {
+        const body = await readJsonBody(req);
+        const vault = path.resolve(String(body.vaultDir || activeVaultDir));
+        const ids = Array.isArray(body.ids) ? new Set(body.ids) : null;
+        const index = loadVaultIndex(vault);
+        let restored = 0;
+        for (const it of index.items) {
+          if (!it.quarantined) continue;
+          if (!ids || ids.has(it.id)) {
+            it.quarantined = false;
+            restored++;
+          }
+        }
+        syncHardlinkViews(vault, index.items);
+        saveVaultIndex(vault, index);
+        sendJson(res, { ok: true, restoredCount: restored });
+        return;
+      }
+
+      // Batch Lossless Export of Matched Query Results (including companion .MOV!)
+      if (pathname === "/api/export" && method === "POST") {
+        const body = await readJsonBody(req);
+        const vault = path.resolve(String(body.vaultDir || activeVaultDir));
+        const targetDir = path.resolve(String(body.exportDir || path.join(vault, "Exports")));
+        const ids = new Set(Array.isArray(body.ids) ? body.ids : []);
+        const index = loadVaultIndex(vault);
+        fs.mkdirSync(targetDir, { recursive: true });
+        let exported = 0;
+
+        for (const it of index.items) {
+          if (!ids.has(it.id)) continue;
+          const pSrc = path.join(vault, it.primaryRelPath);
+          if (fs.existsSync(pSrc)) {
+            fs.copyFileSync(pSrc, path.join(targetDir, path.basename(pSrc)));
+            exported++;
+          }
+          if (it.companionRelPath) {
+            const cSrc = path.join(vault, it.companionRelPath);
+            if (fs.existsSync(cSrc)) {
+              fs.copyFileSync(cSrc, path.join(targetDir, path.basename(cSrc)));
+            }
+          }
+        }
+        sendJson(res, { ok: true, exported, exportDir: targetDir });
+        return;
+      }
+
+      // Deep Multimodal Vision + OCR Scan (Local NVIDIA Ollama GPU or BYOK Gemini)
+      if (pathname === "/api/ai/deep-scan" && method === "POST") {
+        const body = await readJsonBody(req);
+        const vault = path.resolve(String(body.vaultDir || activeVaultDir));
+        const limit = Math.min(25, Math.max(1, Number(body.limit || 10)));
+        const ollama = await detectLocalOllamaVision();
+        const provider = ollama.visionModel ? "ollama" : (body.geminiApiKey ? "gemini" : "");
+
+        const index = loadVaultIndex(vault);
+        index.items = rebuildVaultIntelligence(index.items);
+
+        let visionCount = 0;
+        if (provider) {
+          const candidates = index.items.filter(
+            (it) => !it.quarantined && !it.aiCaption && (it.ext === ".jpg" || it.ext === ".jpeg" || it.ext === ".png" || it.ext === ".webp")
+          ).slice(0, limit);
+
+          for (const it of candidates) {
+            const absPath = path.join(vault, it.primaryRelPath);
+            if (!fs.existsSync(absPath)) continue;
+            const vRes = await runVisionDeepTagging(absPath, {
+              provider,
+              ollamaModel: ollama.visionModel,
+              geminiApiKey: body.geminiApiKey || ""
+            });
+            it.aiCaption = vRes.caption;
+            it.ocrText = vRes.ocrText;
+            if (vRes.category) it.aiVisionLockedCategory = vRes.category;
+            it.aiTags = Array.from(new Set([...(it.aiTags || []), ...(vRes.tags || [])]));
+            visionCount++;
+          }
+          index.items = rebuildVaultIntelligence(index.items);
+        }
+
+        syncHardlinkViews(vault, index.items);
+        saveVaultIndex(vault, index);
+        sendJson(res, {
+          ok: true,
+          provider: provider || "offline_metadata_gps_burst",
+          model: ollama.visionModel || (body.geminiApiKey ? "gemini-2.5-flash" : "Local EXIF+GPS+Burst Engine"),
+          visionAnalyzed: visionCount,
+          totalIndexed: index.items.length
+        });
         return;
       }
 
@@ -222,7 +501,6 @@ export function createLivePairServer(options = {}) {
         const vault = path.resolve(String(url.searchParams.get("vault") || activeVaultDir));
         const rel = String(url.searchParams.get("rel") || "");
         const target = path.resolve(vault, rel);
-        // Prevent path traversal outside vaultDir
         const relCheck = path.relative(vault, target);
         if (relCheck.startsWith("..") || path.isAbsolute(relCheck) || !fs.existsSync(target)) {
           res.writeHead(404);
@@ -255,12 +533,37 @@ export function createLivePairServer(options = {}) {
         return;
       }
 
-      // Raw streaming mobile Wi-Fi original upload
+      // Fast Batch Pre-check so full-phone / full-folder network upload skips already-archived files!
+      if (pathname === "/api/mobile/precheck" && method === "POST") {
+        const body = await readJsonBody(req);
+        const files = Array.isArray(body.files) ? body.files : [];
+        const { sigs } = getVaultFileSignatures(activeVaultDir);
+        const needUploadIndices = [];
+        let skippedExisting = 0;
+
+        for (let i = 0; i < files.length; i++) {
+          const f = files[i] || {};
+          const bn = path.basename(String(f.name || "")).toLowerCase();
+          const sz = Number(f.size || 0);
+          if (bn && sz > 0 && sigs.has(`${bn}::${sz}`)) {
+            skippedExisting++;
+          } else {
+            needUploadIndices.push(i);
+          }
+        }
+        sendJson(res, { ok: true, needUploadIndices, skippedExisting, totalChecked: files.length });
+        return;
+      }
+
+      // Raw streaming mobile / LAN Wi-Fi original upload (supports multi-GB 4K videos + subfolder albums!)
       if (pathname === "/api/mobile/upload" && method === "POST") {
         const batch = String(url.searchParams.get("batch") || "default").replace(/[^a-zA-Z0-9_-]/g, "");
         const rawName = path.basename(String(url.searchParams.get("name") || `IMG_${Date.now()}.JPG`));
+        const album = String(url.searchParams.get("album") || "").replace(/[<>:"/\\|?*\x00-\x1F]/g, "_").trim();
         const mtimeMs = Number(url.searchParams.get("mtime") || Date.now());
-        const batchDir = path.join(uploadStagingRoot, batch);
+        const batchDir = album
+          ? path.join(uploadStagingRoot, batch, album)
+          : path.join(uploadStagingRoot, batch);
         fs.mkdirSync(batchDir, { recursive: true });
         const destFile = path.join(batchDir, rawName);
 
@@ -288,12 +591,44 @@ export function createLivePairServer(options = {}) {
         const batch = String(url.searchParams.get("batch") || "default").replace(/[^a-zA-Z0-9_-]/g, "");
         const batchDir = path.join(uploadStagingRoot, batch);
         if (!fs.existsSync(batchDir)) {
-          sendJson(res, { ok: false, error: "上传批次不存在" }, 400);
+          sendJson(res, { ok: true, archivedCount: 0, summary: { livePhotoPairs: 0, duplicatesSkipped: 0 } });
           return;
         }
         const result = executeArchive(batchDir, activeVaultDir, { folderLayout: "year-month" });
         fs.rmSync(batchDir, { recursive: true, force: true });
         sendJson(res, result);
+        return;
+      }
+
+      // Dedicated 1-Request Endpoint for iOS Shortcuts ("免勾选全自动全量/增量同步原片 + 自定义相册名")
+      if (pathname === "/api/sync/push" && method === "POST") {
+        const rawHeaderName = req.headers["x-filename"] ? decodeURIComponent(String(req.headers["x-filename"])) : "";
+        const fileName = path.basename(rawHeaderName || url.searchParams.get("name") || `IOS_${Date.now()}.HEIC`);
+        const albumHeader = req.headers["x-album-name"] ? decodeURIComponent(String(req.headers["x-album-name"])) : "";
+        const album = (albumHeader || url.searchParams.get("album") || "iPhone 快捷同步").trim();
+        const isFav = req.headers["x-is-favorite"] === "1" || url.searchParams.get("fav") === "1";
+
+        const pushBatchDir = path.join(uploadStagingRoot, `shortcut_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 6)}`);
+        fs.mkdirSync(pushBatchDir, { recursive: true });
+        const destFile = path.join(pushBatchDir, fileName);
+
+        try {
+          await new Promise((resolve, reject) => {
+            const ws = fs.createWriteStream(destFile);
+            req.pipe(ws);
+            ws.on("finish", resolve);
+            ws.on("error", reject);
+            req.on("error", reject);
+          });
+          const result = executeArchive(pushBatchDir, activeVaultDir, {
+            folderLayout: "year-month",
+            albumOverride: album,
+            isFavorite: isFav
+          });
+          sendJson(res, result);
+        } finally {
+          fs.rmSync(pushBatchDir, { recursive: true, force: true });
+        }
         return;
       }
 
@@ -306,7 +641,6 @@ export function createLivePairServer(options = {}) {
   return server;
 }
 
-// Run directly if invoked as main entrypoint
 const isMain = process.argv[1] && path.resolve(process.argv[1]) === path.resolve(fileURLToPath(import.meta.url));
 if (isMain) {
   const portArgIdx = process.argv.indexOf("--port");
@@ -316,7 +650,7 @@ if (isMain) {
   const srv = createLivePairServer({ port });
   srv.listen(port, "0.0.0.0", () => {
     const localUrl = `http://127.0.0.1:${port}`;
-    console.log(`\n✨ LivePair Studio is running!`);
+    console.log(`\n✨ LivePair Studio v2.0 (AI + Lossless Full Sync) is running!`);
     console.log(`   Desktop Studio : ${localUrl}`);
     for (const lan of getLanUrls(port)) {
       console.log(`   Phone Wi-Fi    : ${lan}`);

@@ -1,8 +1,15 @@
 import fs from "node:fs";
 import path from "node:path";
 
-const PHOTO_EXTS = new Set([".jpg", ".jpeg", ".heic", ".heif", ".png", ".webp", ".dng"]);
-const VIDEO_EXTS = new Set([".mov", ".mp4", ".m4v"]);
+export const PHOTO_EXTS = new Set([
+  ".jpg", ".jpeg", ".heic", ".heif", ".png", ".webp", ".gif", ".bmp",
+  ".tif", ".tiff", ".avif", ".dng", ".cr2", ".cr3", ".nef", ".arw", ".raf", ".orf", ".rw2"
+]);
+
+export const VIDEO_EXTS = new Set([
+  ".mov", ".mp4", ".m4v", ".avi", ".mkv", ".webm", ".3gp", ".mts", ".m2ts", ".mpg", ".mpeg"
+]);
+
 const MAC_EPOCH_OFFSET_SEC = 2082844800; // Seconds between 1904-01-01 and 1970-01-01
 
 export function classifyExtension(filePath) {
@@ -10,6 +17,29 @@ export function classifyExtension(filePath) {
   if (PHOTO_EXTS.has(ext)) return { kind: "photo", ext };
   if (VIDEO_EXTS.has(ext)) return { kind: "video", ext };
   return { kind: "other", ext };
+}
+
+export function inferAlbumFromPath(filePath, rootDir = "") {
+  const dir = path.dirname(filePath);
+  const relDir = rootDir ? path.relative(rootDir, dir) : path.basename(dir);
+  const parts = relDir
+    .split(/[\\/]+/)
+    .map((s) => s.trim())
+    .filter((s) => s && s !== "." && s !== "..");
+
+  // Walk from leaf folder upwards to find a meaningful album folder name
+  for (let i = parts.length - 1; i >= 0; i--) {
+    const seg = parts[i];
+    if (/^\d{3}APPLE$/i.test(seg) || /^DCIM$/i.test(seg) || /^Internal Storage$/i.test(seg) || /^iPhone_DCIM$/i.test(seg) || /^Android_DCIM$/i.test(seg)) {
+      continue;
+    }
+    if (/^Camera$/i.test(seg) || /^100ANDRO$/i.test(seg)) return "相机胶卷";
+    if (/^Screenshots?$/i.test(seg) || /截屏|截图/.test(seg)) return "屏幕截图";
+    if (/^(WeiXin|WeChat|MicroMsg)$/i.test(seg) || /微信/.test(seg)) return "微信相册";
+    if (/^(Download|Downloads)$/i.test(seg)) return "下载保存";
+    return seg;
+  }
+  return "相机胶卷";
 }
 
 function formatDateParts(dateObj, source) {
@@ -26,6 +56,8 @@ function formatDateParts(dateObj, source) {
     yearMonth: `${y}-${m}`,
     isoDate: `${y}-${m}-${d}`,
     displayTime: `${y}-${m}-${d} ${hh}:${mm}:${ss}`,
+    hour: dateObj.getHours(),
+    monthNum: dateObj.getMonth() + 1,
     timestampMs: dateObj.getTime(),
     source
   };
@@ -34,11 +66,9 @@ function formatDateParts(dateObj, source) {
 export function parseExifDateString(raw, source = "exif") {
   if (!raw) return null;
   const cleaned = String(raw).replace(/\0/g, "").trim();
-  // Match "YYYY:MM:DD HH:MM:SS" or ISO "YYYY-MM-DDTHH:MM:SS+08:00"
   const mExif = cleaned.match(/^(\d{4})[:\-](\d{2})[:\-](\d{2})[ T](\d{2}):(\d{2}):(\d{2})/);
   if (!mExif) return null;
   const [, yr, mo, da, hh, mm, ss] = mExif;
-  // If ISO string has explicit timezone offset (e.g. QuickTime creationdate), preserve local wall-clock parts directly!
   const yNum = Number(yr);
   const mNum = Number(mo);
   const dNum = Number(da);
@@ -49,6 +79,8 @@ export function parseExifDateString(raw, source = "exif") {
     yearMonth: `${yr}-${mo}`,
     isoDate: `${yr}-${mo}-${da}`,
     displayTime: `${yr}-${mo}-${da} ${hh}:${mm}:${ss}`,
+    hour: Number(hh),
+    monthNum: mNum,
     timestampMs: localDate.getTime(),
     source
   };
@@ -83,6 +115,16 @@ export function parseFilenameDate(filename) {
   return null;
 }
 
+export function parseIso6709Location(str) {
+  if (!str) return null;
+  const m = String(str).match(/([+-]\d+(?:\.\d+)?)([+-]\d+(?:\.\d+)?)/);
+  if (!m) return null;
+  const lat = Number(m[1]);
+  const lng = Number(m[2]);
+  if (!Number.isFinite(lat) || !Number.isFinite(lng) || Math.abs(lat) > 90 || Math.abs(lng) > 180) return null;
+  return { lat: Number(lat.toFixed(6)), lng: Number(lng.toFixed(6)) };
+}
+
 export function parseTiffBuffer(buf, tiffStart) {
   if (!buf || tiffStart < 0 || tiffStart + 8 > buf.length) return {};
   const byteOrder = buf.toString("ascii", tiffStart, tiffStart + 2);
@@ -102,6 +144,53 @@ export function parseTiffBuffer(buf, tiffStart) {
     const strPos = count <= 4 ? valOffsetFieldPos : tiffStart + u32(valOffsetFieldPos);
     if (strPos < 0 || strPos + count > buf.length) return "";
     return buf.toString("utf8", strPos, strPos + count).replace(/\0/g, "").trim();
+  };
+
+  const readGpsCoord = (count, valOffsetFieldPos) => {
+    if (count !== 3) return null;
+    const pos = tiffStart + u32(valOffsetFieldPos);
+    if (pos < 0 || pos + 24 > buf.length) return null;
+    const vals = [];
+    for (let i = 0; i < 3; i++) {
+      const num = u32(pos + i * 8);
+      const den = u32(pos + i * 8 + 4);
+      if (den === 0) return null;
+      vals.push(num / den);
+    }
+    return vals[0] + vals[1] / 60 + vals[2] / 3600;
+  };
+
+  const walkGpsIfd = (gpsRel) => {
+    const dirPos = tiffStart + gpsRel;
+    if (dirPos + 2 > buf.length) return;
+    const count = u16(dirPos);
+    if (count > 64) return;
+    let latRef = "N";
+    let lngRef = "E";
+    let latVal = null;
+    let lngVal = null;
+
+    for (let i = 0; i < count; i++) {
+      const entryPos = dirPos + 2 + i * 12;
+      if (entryPos + 12 > buf.length) break;
+      const tag = u16(entryPos);
+      const type = u16(entryPos + 2);
+      const numValues = u32(entryPos + 4);
+      const valFieldPos = entryPos + 8;
+
+      if (tag === 0x0001 && type === 2) latRef = readAscii(numValues, valFieldPos).toUpperCase() || "N";
+      else if (tag === 0x0002 && type === 5) latVal = readGpsCoord(numValues, valFieldPos);
+      else if (tag === 0x0003 && type === 2) lngRef = readAscii(numValues, valFieldPos).toUpperCase() || "E";
+      else if (tag === 0x0004 && type === 5) lngVal = readGpsCoord(numValues, valFieldPos);
+    }
+
+    if (latVal !== null && lngVal !== null) {
+      const lat = latRef === "S" ? -latVal : latVal;
+      const lng = lngRef === "W" ? -lngVal : lngVal;
+      if (Math.abs(lat) <= 90 && Math.abs(lng) <= 180 && (lat !== 0 || lng !== 0)) {
+        out.gps = { lat: Number(lat.toFixed(6)), lng: Number(lng.toFixed(6)) };
+      }
+    }
   };
 
   const walkIfd = (ifdRel, depth = 0) => {
@@ -125,9 +214,16 @@ export function parseTiffBuffer(buf, tiffStart) {
         else if (tag === 0x0132 && !out.dateTime) out.dateTime = readAscii(numValues, valFieldPos);
         else if (tag === 0x9003) out.dateTimeOriginal = readAscii(numValues, valFieldPos);
         else if (tag === 0x9004 && !out.dateTimeDigitized) out.dateTimeDigitized = readAscii(numValues, valFieldPos);
+      } else if ((tag === 0xa002 || tag === 0x0100) && (type === 3 || type === 4)) {
+        out.width = type === 3 ? u16(valFieldPos) : u32(valFieldPos);
+      } else if ((tag === 0xa003 || tag === 0x0101) && (type === 3 || type === 4)) {
+        out.height = type === 3 ? u16(valFieldPos) : u32(valFieldPos);
       } else if (tag === 0x8769 && (type === 4 || type === 13)) {
         const subRel = u32(valFieldPos);
         if (subRel > 0) walkIfd(subRel, depth + 1);
+      } else if (tag === 0x8825 && (type === 4 || type === 13)) {
+        const gpsRel = u32(valFieldPos);
+        if (gpsRel > 0) walkGpsIfd(gpsRel);
       }
     }
   };
@@ -165,6 +261,29 @@ function parseXmpPacket(xmpText, fileSize) {
   return info;
 }
 
+function parsePngMetadata(fd, fileSize) {
+  const headLen = Math.min(fileSize, 65536);
+  const buf = Buffer.allocUnsafe(headLen);
+  fs.readSync(fd, buf, 0, headLen, 0);
+  if (buf.length < 24 || buf.readUInt32BE(0) !== 0x89504e47) return {};
+  const meta = {
+    width: buf.readUInt32BE(16),
+    height: buf.readUInt32BE(20)
+  };
+  let pos = 8;
+  while (pos + 12 <= buf.length) {
+    const len = buf.readUInt32BE(pos);
+    const type = buf.toString("ascii", pos + 4, pos + 8);
+    if (pos + 12 + len > buf.length) break;
+    if (type === "eXIf" && len > 8) {
+      Object.assign(meta, parseTiffBuffer(buf, pos + 8));
+    }
+    if (type === "IDAT" || type === "IEND") break;
+    pos += 12 + len;
+  }
+  return meta;
+}
+
 function parseJpegMetadata(fd, fileSize) {
   const headLen = Math.min(fileSize, 262144);
   const buf = Buffer.allocUnsafe(headLen);
@@ -177,7 +296,7 @@ function parseJpegMetadata(fd, fileSize) {
   while (pos + 4 <= buf.length) {
     if (buf[pos] !== 0xff) break;
     const marker = buf[pos + 1];
-    if (marker === 0xda || marker === 0xd9) break; // SOS or EOI
+    if (marker === 0xda || marker === 0xd9) break;
     if (marker === 0xff) {
       pos++;
       continue;
@@ -195,11 +314,13 @@ function parseJpegMetadata(fd, fileSize) {
         const xmpStr = buf.toString("utf8", payloadStart + 29, payloadStart + payloadLen);
         meta = { ...meta, ...parseXmpPacket(xmpStr, fileSize) };
       }
+    } else if ((marker === 0xc0 || marker === 0xc2) && payloadLen >= 7) {
+      meta.height = buf.readUInt16BE(payloadStart + 1);
+      meta.width = buf.readUInt16BE(payloadStart + 3);
     }
     pos += 2 + segLen;
   }
 
-  // Fallback check if Android Motion Photo embedded MP4 lacks explicit MicroVideoOffset or uses Samsung SEF trailer
   if (meta.isAndroidMotion && !meta.motionVideoOffset && fileSize > 1024 && fileSize <= 32 * 1024 * 1024) {
     const tailScan = Math.min(fileSize, 8 * 1024 * 1024);
     const tailBuf = Buffer.allocUnsafe(tailScan);
@@ -212,7 +333,6 @@ function parseJpegMetadata(fd, fileSize) {
       meta.motionVideoLength = fileSize - meta.motionVideoOffset;
     }
   } else if (meta.motionVideoOffset) {
-    // Verify 'ftyp' box header at motionVideoOffset + 4
     const check = Buffer.allocUnsafe(12);
     if (meta.motionVideoOffset + 12 <= fileSize) {
       fs.readSync(fd, check, 0, 12, meta.motionVideoOffset);
@@ -227,14 +347,12 @@ function parseJpegMetadata(fd, fileSize) {
 }
 
 function parseHeicMetadata(fd, fileSize) {
-  const headLen = Math.min(fileSize, 524288); // First 512 KB covers iOS HEIC meta + Exif block
+  const headLen = Math.min(fileSize, 524288);
   const buf = Buffer.allocUnsafe(headLen);
   fs.readSync(fd, buf, 0, headLen, 0);
   if (buf.length < 16 || buf.toString("ascii", 4, 8) !== "ftyp") return {};
 
   let meta = {};
-
-  // Structured ISO BMFF meta -> iinf + iloc walk
   let pos = 0;
   while (pos + 8 <= buf.length) {
     let boxSize = buf.readUInt32BE(pos);
@@ -250,7 +368,7 @@ function parseHeicMetadata(fd, fileSize) {
 
     if (boxType === "meta" && pos + hdrSize + 4 <= buf.length) {
       const metaEnd = Math.min(buf.length, pos + boxSize);
-      let cPos = pos + hdrSize + 4; // meta is a FullBox (4-byte version/flags)
+      let cPos = pos + hdrSize + 4;
       let exifItemId = null;
       const itemLocations = new Map();
 
@@ -301,8 +419,8 @@ function parseHeicMetadata(fd, fileSize) {
           for (let i = 0; i < itemCount && lPos < cPos + cSize; i++) {
             const itemId = ver < 2 ? buf.readUInt16BE(lPos) : buf.readUInt32BE(lPos);
             lPos += ver < 2 ? 2 : 4;
-            if (ver === 1 || ver === 2) lPos += 2; // construction_method
-            lPos += 2; // data_reference_index
+            if (ver === 1 || ver === 2) lPos += 2;
+            lPos += 2;
             const baseOffset = readVarUInt(lPos, baseOffsetSize);
             lPos += baseOffsetSize;
             if (lPos + 2 > cPos + cSize) break;
@@ -322,6 +440,13 @@ function parseHeicMetadata(fd, fileSize) {
               }
             }
             itemLocations.set(itemId, { offset: firstOff, length: firstLen });
+          }
+        } else if (cType === "iprp") {
+          // Scan ispe box inside iprp/ipco for native HEIC pixel dimensions
+          const ispeIdx = buf.indexOf("ispe", cPos);
+          if (ispeIdx > cPos && ispeIdx + 16 <= cPos + cSize) {
+            meta.width = buf.readUInt32BE(ispeIdx + 8);
+            meta.height = buf.readUInt32BE(ispeIdx + 12);
           }
         }
         cPos += cSize;
@@ -345,7 +470,6 @@ function parseHeicMetadata(fd, fileSize) {
     pos += boxSize;
   }
 
-  // Magic-signature fallback inside first 512 KB for Apple Exif\0\0 TIFF payload
   if (!meta.dateTimeOriginal && !meta.dateTime) {
     const idx = buf.indexOf("Exif\0\0");
     if (idx >= 0 && idx + 14 <= buf.length) {
@@ -353,7 +477,6 @@ function parseHeicMetadata(fd, fileSize) {
     }
   }
 
-  // Also check XMP ContentIdentifier if embedded in HEIC header
   const cidIdx = buf.indexOf("ContentIdentifier");
   if (cidIdx >= 0) {
     const slice = buf.toString("utf8", Math.max(0, cidIdx - 16), Math.min(buf.length, cidIdx + 160));
@@ -383,7 +506,7 @@ function parseQuickTimeMetadata(fd, fileSize) {
     if (boxSize < hdrLen) break;
 
     if (boxType === "moov") {
-      const moovLen = Math.min(boxSize - hdrLen, 4 * 1024 * 1024); // Cap moov read at 4 MB
+      const moovLen = Math.min(boxSize - hdrLen, 4 * 1024 * 1024);
       const moovBuf = Buffer.allocUnsafe(moovLen);
       fs.readSync(fd, moovBuf, 0, moovLen, pos + hdrLen);
 
@@ -415,8 +538,6 @@ function parseQuickTimeMetadata(fd, fileSize) {
             meta.mvhdDate = formatDateParts(new Date(unixMs), "quicktime_mvhd");
           }
         } else if (cType === "meta") {
-          // Apple QuickTime metadata keys + ilst
-          // Note: QuickTime 'meta' atom can either start children at +8 (classic QT) or +12 (ISO FullBox)
           const firstChildType = mPos + 16 <= moovBuf.length ? moovBuf.toString("ascii", mPos + 12, mPos + 16) : "";
           let kPos = firstChildType === "hdlr" ? mPos + 8 : mPos + 12;
           const keys = [];
@@ -449,7 +570,7 @@ function parseQuickTimeMetadata(fd, fileSize) {
             let iPos = ilstOffset;
             while (iPos + 8 <= ilstEnd) {
               const itemSize = moovBuf.readUInt32BE(iPos);
-              const keyIndex = moovBuf.readUInt32BE(iPos + 4); // 1-based index into keys[]
+              const keyIndex = moovBuf.readUInt32BE(iPos + 4);
               if (itemSize < 8 || iPos + itemSize > ilstEnd) break;
               const keyName = keys[keyIndex - 1];
               if (keyName && iPos + 24 <= iPos + itemSize) {
@@ -465,6 +586,9 @@ function parseQuickTimeMetadata(fd, fileSize) {
                     meta.make = valStr;
                   } else if (keyName === "com.apple.quicktime.model") {
                     meta.model = valStr;
+                  } else if (keyName === "com.apple.quicktime.location.ISO6709") {
+                    const gps = parseIso6709Location(valStr);
+                    if (gps) meta.gps = gps;
                   }
                 }
               }
@@ -482,7 +606,7 @@ function parseQuickTimeMetadata(fd, fileSize) {
   return meta;
 }
 
-export function extractMediaMetadata(filePath) {
+export function extractMediaMetadata(filePath, rootDir = "") {
   const stat = fs.statSync(filePath);
   const { kind, ext } = classifyExtension(filePath);
   let rawMeta = {};
@@ -494,7 +618,9 @@ export function extractMediaMetadata(filePath) {
         rawMeta = parseJpegMetadata(fd, stat.size);
       } else if (ext === ".heic" || ext === ".heif") {
         rawMeta = parseHeicMetadata(fd, stat.size);
-      } else if (ext === ".mov" || ext === ".mp4" || ext === ".m4v") {
+      } else if (ext === ".png") {
+        rawMeta = parsePngMetadata(fd, stat.size);
+      } else if (ext === ".mov" || ext === ".mp4" || ext === ".m4v" || ext === ".3gp") {
         rawMeta = parseQuickTimeMetadata(fd, stat.size);
       }
     } finally {
@@ -516,7 +642,6 @@ export function extractMediaMetadata(filePath) {
     stat.mtimeMs
   );
   const mtimeDate = formatDateParts(new Date(Number.isFinite(fallbackTimeMs) ? fallbackTimeMs : stat.mtimeMs), "file_mtime");
-
   const resolvedDate = exifDate || fnameDate || mtimeDate;
 
   return {
@@ -526,8 +651,12 @@ export function extractMediaMetadata(filePath) {
     ext,
     kind,
     size: stat.size,
+    width: rawMeta.width || 0,
+    height: rawMeta.height || 0,
     make: rawMeta.make || "",
     model: rawMeta.model || "",
+    gps: rawMeta.gps || null,
+    album: inferAlbumFromPath(filePath, rootDir),
     contentIdentifier: rawMeta.contentIdentifier || "",
     durationSec: rawMeta.durationSec ?? null,
     isAndroidMotion: Boolean(rawMeta.isAndroidMotion && rawMeta.motionVideoOffset),

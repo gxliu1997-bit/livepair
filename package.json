@@ -1,7 +1,7 @@
 {
   "name": "livepair",
-  "version": "1.0.0",
-  "description": "Local-first iPhone Live Photo (HEIC+MOV) & Android Motion Photo lossless year/month archiver, deduplicator, LAN uploader, and hover-to-play gallery for Windows.",
+  "version": "2.0.0",
+  "description": "Local-first iPhone Live Photo (HEIC+MOV), 4K Video & Android Motion Photo full-library sync (USB MTP/PTP + Wi-Fi precheck + iOS Shortcuts), NTFS hardlink album organizer, and offline AI photo curation & search engine for Windows.",
   "type": "module",
   "main": "src/server.js",
   "bin": {
@@ -17,8 +17,10 @@
     "heic",
     "iphone-to-windows",
     "motion-photo",
-    "photo-archiver",
-    "exif",
+    "usb-mtp-sync",
+    "ntfs-hardlink-albums",
+    "ai-photo-curation",
+    "exif-gps",
     "deduplication",
     "local-first"
   ],

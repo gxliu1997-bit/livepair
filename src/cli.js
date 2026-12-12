@@ -35,7 +35,7 @@ if (opts.cmd === "scan" || opts.cmd === "archive") {
     console.log(JSON.stringify(res, null, 2));
   }
 } else {
-  console.log(`LivePair CLI v1.0.0 — Lossless iPhone Live Photo & Android Motion Photo Archiver
+  console.log(`LivePair CLI v2.0.0 — Lossless Full-Library Sync, NTFS Hardlink Albums & Local AI Photo Vault
 
 Commands:
   node src/cli.js scan    --src <DCIM_DIR> --vault <ARCHIVE_DIR> [--layout year-month|year]

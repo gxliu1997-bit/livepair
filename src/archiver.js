@@ -2,6 +2,7 @@ import fs from "node:fs";
 import path from "node:path";
 import crypto from "node:crypto";
 import { classifyExtension, extractMediaMetadata } from "./metadata.js";
+import { rebuildVaultIntelligence } from "./ai-engine.js";
 
 const INDEX_DIR = ".livepair";
 const INDEX_FILE = "index.json";
@@ -24,18 +25,19 @@ export function computeFileSha256(filePath) {
 export function loadVaultIndex(vaultDir) {
   const indexPath = path.join(vaultDir, INDEX_DIR, INDEX_FILE);
   if (!fs.existsSync(indexPath)) {
-    return { version: 1, updatedAt: "", items: [], hashes: {} };
+    return { version: 2, updatedAt: "", items: [], hashes: {}, smartAlbums: [] };
   }
   try {
     const parsed = JSON.parse(fs.readFileSync(indexPath, "utf8"));
     return {
-      version: 1,
+      version: 2,
       updatedAt: parsed.updatedAt || "",
       items: Array.isArray(parsed.items) ? parsed.items : [],
-      hashes: parsed.hashes && typeof parsed.hashes === "object" ? parsed.hashes : {}
+      hashes: parsed.hashes && typeof parsed.hashes === "object" ? parsed.hashes : {},
+      smartAlbums: Array.isArray(parsed.smartAlbums) ? parsed.smartAlbums : []
     };
   } catch {
-    return { version: 1, updatedAt: "", items: [], hashes: {} };
+    return { version: 2, updatedAt: "", items: [], hashes: {}, smartAlbums: [] };
   }
 }
 
@@ -44,6 +46,80 @@ export function saveVaultIndex(vaultDir, indexData) {
   fs.mkdirSync(metaDir, { recursive: true });
   indexData.updatedAt = new Date().toISOString();
   fs.writeFileSync(path.join(metaDir, INDEX_FILE), JSON.stringify(indexData, null, 2), "utf8");
+}
+
+function sanitizeFolderName(name) {
+  return String(name || "未命名相册")
+    .replace(/[<>:"/\\|?*\x00-\x1F]/g, "_")
+    .trim()
+    .slice(0, 60) || "未命名相册";
+}
+
+function createHardlinkSafe(srcAbs, destAbs) {
+  if (!fs.existsSync(srcAbs) || fs.existsSync(destAbs)) return;
+  fs.mkdirSync(path.dirname(destAbs), { recursive: true });
+  try {
+    fs.linkSync(srcAbs, destAbs);
+  } catch {
+    // Fallback on filesystems that disallow hardlinks
+    try {
+      fs.copyFileSync(srcAbs, destAbs);
+    } catch {
+      // Ignore
+    }
+  }
+}
+
+/**
+ * Builds zero-extra-space Windows NTFS Hardlink views for:
+ * - Albums/<手机相册分组>/
+ * - Categories/<AI智能分类>/
+ * - Events/<旅行与事件成册>/
+ */
+export function syncHardlinkViews(vaultDir, items) {
+  const views = ["Albums", "Categories", "Events"];
+  for (const v of views) {
+    const dir = path.join(vaultDir, v);
+    if (fs.existsSync(dir)) {
+      fs.rmSync(dir, { recursive: true, force: true });
+    }
+  }
+
+  for (const it of items) {
+    if (it.quarantined) continue;
+    const primarySrc = path.join(vaultDir, it.primaryRelPath);
+    if (!fs.existsSync(primarySrc)) continue;
+    const compSrc = it.companionRelPath ? path.join(vaultDir, it.companionRelPath) : "";
+    const compExt = compSrc ? path.extname(compSrc) : "";
+    const baseTag = `${it.yearMonth}_${it.title}`;
+
+    // 1. Phone / Source Album folder
+    if (it.album) {
+      const albumDir = path.join(vaultDir, "Albums", sanitizeFolderName(it.album));
+      createHardlinkSafe(primarySrc, path.join(albumDir, baseTag + it.ext));
+      if (compSrc && fs.existsSync(compSrc)) {
+        createHardlinkSafe(compSrc, path.join(albumDir, baseTag + compExt));
+      }
+    }
+
+    // 2. AI Category folder
+    if (it.aiCategoryFolder) {
+      const catDir = path.join(vaultDir, "Categories", sanitizeFolderName(it.aiCategoryFolder));
+      createHardlinkSafe(primarySrc, path.join(catDir, baseTag + it.ext));
+      if (compSrc && fs.existsSync(compSrc)) {
+        createHardlinkSafe(compSrc, path.join(catDir, baseTag + compExt));
+      }
+    }
+
+    // 3. Spatiotemporal Event / Trip folder
+    if (it.eventAlbum) {
+      const evDir = path.join(vaultDir, "Events", sanitizeFolderName(it.eventAlbum));
+      createHardlinkSafe(primarySrc, path.join(evDir, baseTag + it.ext));
+      if (compSrc && fs.existsSync(compSrc)) {
+        createHardlinkSafe(compSrc, path.join(evDir, baseTag + compExt));
+      }
+    }
+  }
 }
 
 function walkMediaFiles(rootDir) {
@@ -60,6 +136,10 @@ function walkMediaFiles(rootDir) {
     }
     for (const ent of entries) {
       if (ent.name.startsWith(".")) continue;
+      // Avoid re-scanning LivePair's own hardlink directories if someone points source at vault
+      if (cur === rootDir && (ent.name === "Albums" || ent.name === "Categories" || ent.name === "Events")) {
+        continue;
+      }
       const full = path.join(cur, ent.name);
       if (ent.isDirectory()) {
         stack.push(full);
@@ -78,12 +158,16 @@ function walkMediaFiles(rootDir) {
 /**
  * Group standalone photos/videos & atomic iPhone Live Photo pairs (HEIC/JPG + MOV).
  */
-export function buildArchiveUnits(filePaths) {
-  const metas = filePaths.map((fp) => extractMediaMetadata(fp));
+export function buildArchiveUnits(filePaths, rootDir = "", overrides = {}) {
+  const metas = filePaths.map((fp) => {
+    const m = extractMediaMetadata(fp, rootDir);
+    if (overrides.album) m.album = overrides.album;
+    if (overrides.isFavorite !== undefined) m.isFavorite = Boolean(overrides.isFavorite);
+    return m;
+  });
   const used = new Set();
   const units = [];
 
-  // Index candidate companion MOV videos by ContentIdentifier AND by (dir + lowercase stem)
   const movByCid = new Map();
   const movByDirStem = new Map();
 
@@ -100,7 +184,6 @@ export function buildArchiveUnits(filePaths) {
     }
   }
 
-  // First pass: pair photos with companion Live Photo .MOV
   for (let i = 0; i < metas.length; i++) {
     if (used.has(i)) continue;
     const m = metas[i];
@@ -116,7 +199,6 @@ export function buildArchiveUnits(filePaths) {
       if (movByDirStem.has(key)) {
         const idx = movByDirStem.get(key);
         const mov = metas[idx];
-        // Live Photo companion MOVs are short clips (<= 6s) or share same stem in DCIM folder
         if (!used.has(idx) && (mov.durationSec === null || mov.durationSec <= 6.5)) {
           companionIdx = idx;
         }
@@ -127,17 +209,17 @@ export function buildArchiveUnits(filePaths) {
       used.add(i);
       used.add(companionIdx);
       const mov = metas[companionIdx];
-      // Prefer EXIF/QuickTime meta date over file_mtime fallback
       const bestDate =
         m.captureDate.source !== "file_mtime"
           ? m.captureDate
           : mov.captureDate.source !== "file_mtime"
             ? mov.captureDate
             : m.captureDate;
+      const mergedGps = m.gps || mov.gps || null;
 
       units.push({
         unitType: "live_photo",
-        primary: m,
+        primary: { ...m, gps: mergedGps },
         companion: mov,
         captureDate: bestDate,
         totalBytes: m.size + mov.size
@@ -154,7 +236,6 @@ export function buildArchiveUnits(filePaths) {
     }
   }
 
-  // Second pass: remaining standalone videos
   for (let i = 0; i < metas.length; i++) {
     if (used.has(i)) continue;
     used.add(i);
@@ -172,21 +253,23 @@ export function buildArchiveUnits(filePaths) {
 }
 
 function resolveTargetFolder(captureDate, folderLayout = "year-month") {
-  if (folderLayout === "year") {
-    return captureDate.year;
-  }
+  if (folderLayout === "year") return captureDate.year;
   return path.join(captureDate.year, captureDate.yearMonth);
 }
 
 export function scanAndPlan(sourceDir, vaultDir, options = {}) {
   const folderLayout = options.folderLayout || "year-month";
   const files = walkMediaFiles(sourceDir);
-  const units = buildArchiveUnits(files);
+  const units = buildArchiveUnits(files, sourceDir, {
+    album: options.albumOverride,
+    isFavorite: options.isFavorite
+  });
   const index = loadVaultIndex(vaultDir);
 
   const seenHashes = new Set(Object.keys(index.hashes));
   const planned = [];
   const byYear = {};
+  const byAlbum = {};
 
   let livePhotoPairs = 0;
   let motionPhotos = 0;
@@ -199,8 +282,7 @@ export function scanAndPlan(sourceDir, vaultDir, options = {}) {
     const primaryHash = computeFileSha256(u.primary.filePath);
     const companionHash = u.companion ? computeFileSha256(u.companion.filePath) : null;
 
-    const isDup = seenHashes.has(primaryHash);
-    if (isDup) {
+    if (seenHashes.has(primaryHash)) {
       duplicatesSkipped++;
       planned.push({
         unitType: u.unitType,
@@ -225,6 +307,8 @@ export function scanAndPlan(sourceDir, vaultDir, options = {}) {
     bytesToCopy += u.totalBytes;
     const yr = u.captureDate.year;
     byYear[yr] = (byYear[yr] || 0) + 1;
+    const alb = u.primary.album || "相机胶卷";
+    byAlbum[alb] = (byAlbum[alb] || 0) + 1;
 
     const relFolder = resolveTargetFolder(u.captureDate, folderLayout);
     planned.push({
@@ -254,7 +338,8 @@ export function scanAndPlan(sourceDir, vaultDir, options = {}) {
       videos,
       duplicatesSkipped,
       bytesToCopy,
-      byYear
+      byYear,
+      byAlbum
     },
     planned
   };
@@ -290,12 +375,11 @@ export function executeArchive(sourceDir, vaultDir, options = {}) {
     const primaryDestAbs = path.join(destFolder, primaryDestName);
     fs.copyFileSync(item.primary.filePath, primaryDestAbs);
 
-    // Preserve original capture timestamp on copied file's mtime for Windows Explorer sorting
     const capSec = Math.floor(item.captureDate.timestampMs / 1000);
     try {
       fs.utimesSync(primaryDestAbs, capSec, capSec);
     } catch {
-      // Ignore utimes errors on restricted filesystems
+      // Ignore
     }
 
     let companionRelPath = "";
@@ -321,9 +405,18 @@ export function executeArchive(sourceDir, vaultDir, options = {}) {
       id: item.primaryHash.slice(0, 16),
       unitType: item.unitType,
       title: finalStem,
+      origFileName: item.primary.fileName,
+      origFileSize: item.primary.size,
+      origCompanionName: item.companion ? item.companion.fileName : "",
+      origCompanionSize: item.companion ? item.companion.size : 0,
       ext: item.primary.ext,
       primaryRelPath,
       companionRelPath,
+      album: item.primary.album || "相机胶卷",
+      isFavorite: Boolean(item.primary.isFavorite),
+      width: item.primary.width || 0,
+      height: item.primary.height || 0,
+      gps: item.primary.gps || null,
       year: item.captureDate.year,
       yearMonth: item.captureDate.yearMonth,
       isoDate: item.captureDate.isoDate,
@@ -336,21 +429,66 @@ export function executeArchive(sourceDir, vaultDir, options = {}) {
       isAndroidMotion: Boolean(item.primary.isAndroidMotion),
       motionVideoOffset: item.primary.motionVideoOffset || 0,
       motionVideoLength: item.primary.motionVideoLength || 0,
-      totalBytes: item.totalBytes
+      totalBytes: item.totalBytes,
+      quarantined: false
     };
 
     index.items.push(entry);
     archivedItems.push(entry);
   }
 
-  index.items.sort((a, b) => b.timestampMs - a.timestampMs);
+  // Run full AI classification, burst folding, best-shot curation & spatiotemporal event clustering
+  index.items = rebuildVaultIntelligence(index.items);
+
+  // Build NTFS hardlink views (Albums / Categories / Events) with 0 extra disk space!
+  if (options.enableHardlinks !== false) {
+    syncHardlinkViews(vaultDir, index.items);
+  }
+
   saveVaultIndex(vaultDir, index);
 
   return {
     ok: true,
     summary: plan.summary,
     archivedCount: archivedItems.length,
-    totalVaultItems: index.items.length,
+    totalVaultItems: index.items.filter((i) => !i.quarantined).length,
     vaultDir
   };
+}
+
+/**
+ * Fast pre-check signature set ("lowercaseName::byteSize") so full-phone / full-folder network upload
+ * skips already-backed-up originals in milliseconds without re-uploading bytes over Wi-Fi!
+ */
+export function getVaultFileSignatures(vaultDir) {
+  const index = loadVaultIndex(vaultDir);
+  const sigs = new Set();
+  const names = new Set();
+  for (const it of index.items) {
+    if (it.origFileName && it.origFileSize) {
+      sigs.add(`${it.origFileName.toLowerCase()}::${it.origFileSize}`);
+      names.add(it.origFileName.toLowerCase());
+    } else if (it.primaryRelPath) {
+      const pAbs = path.join(vaultDir, it.primaryRelPath);
+      if (fs.existsSync(pAbs)) {
+        const sz = fs.statSync(pAbs).size;
+        const bn = path.basename(pAbs).toLowerCase();
+        sigs.add(`${bn}::${sz}`);
+        names.add(bn);
+      }
+    }
+    if (it.origCompanionName && it.origCompanionSize) {
+      sigs.add(`${it.origCompanionName.toLowerCase()}::${it.origCompanionSize}`);
+      names.add(it.origCompanionName.toLowerCase());
+    } else if (it.companionRelPath) {
+      const cAbs = path.join(vaultDir, it.companionRelPath);
+      if (fs.existsSync(cAbs)) {
+        const sz = fs.statSync(cAbs).size;
+        const bn = path.basename(cAbs).toLowerCase();
+        sigs.add(`${bn}::${sz}`);
+        names.add(bn);
+      }
+    }
+  }
+  return { sigs, names };
 }

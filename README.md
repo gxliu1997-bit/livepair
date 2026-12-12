@@ -1,32 +1,32 @@
-# LivePair Studio ◉
+# LivePair Studio v2.0 ◉
 
-**Local-First iPhone Live Photo (`.HEIC + .MOV`) & Android Motion Photo Lossless Year/Month Archiver for Windows**
+**Local-First iPhone Live Photo (`.HEIC + .MOV`), 4K Video & Android Motion Photo Full-Library Sync, NTFS Hardlink Album Organizer & Offline AI Photo Search Engine for Windows**
 
-> **100% Offline · Zero Cloud Upload · Zero Native Binary Dependencies · Atomic Live Photo Pairing · SHA-256 Deduplication**
-
-Backing up a cross-ecosystem family photo library (**iPhone + Android + Windows PC / NAS**) is notoriously painful:
-- Windows Explorer splits every iPhone Live Photo into messy `100APPLE` `.HEIC` + `.MOV` files and often hangs on large `DCIM` folders;
-- Android Motion Photos hide an embedded MP4 clip inside `.jpg` files that Windows photo viewers ignore;
-- Chat-exported photos (e.g. WeChat `mmexport1716186730000.jpg`) lose EXIF metadata and get misfiled under the download date instead of the real capture year.
-
-**LivePair** solves all three cleanly on Windows (and macOS/Linux) using pure Node.js binary container parsers (`JPEG TIFF EXIF`, `HEIC ISO-BMFF meta/iinf/iloc`, `QuickTime MOV moov/mvhd/keys/ilst`, and `XMP GCamera:MicroVideo`).
+> **100% Bit-Exact Originals · Zero Cloud Upload · Zero Extra Disk Space NTFS Hardlink Albums · USB MTP/PTP + Wi-Fi Precheck + iOS Shortcuts Full Sync · Offline EXIF GPS + Burst Best-Shot + Natural-Language Search**
 
 ---
 
-## ✨ Key Features
+## ✨ What's New in v2.0
 
-1. **Atomic iPhone Live Photo Pairing (`.HEIC`/`.JPG` + `.MOV`)**
-   - Pairs photo + companion `.MOV` via Apple `com.apple.quicktime.content.identifier` and `DCIM` stem matching, filing both side-by-side into `YYYY/YYYY-MM/` so iOS/macOS re-imports and LivePair playback remain 100% intact.
-2. **Android Motion Photo Detection & Zero-Copy Streaming**
-   - Detects `GCamera:MotionPhoto` / `MicroVideoOffset` XMP metadata and streams the embedded MP4 byte slice directly on hover without duplicating bytes on disk.
-3. **True Capture Date Recovery**
-   - Priority chain: `EXIF DateTimeOriginal` $\rightarrow$ `QuickTime CreationDate` $\rightarrow$ `13-digit Epoch / Camera Filename` (`mmexport...`, `PXL_YYYYMMDD_...`, `IMG_YYYYMMDD_...`) $\rightarrow$ earliest file timestamp.
-4. **SHA-256 Exact Deduplication**
-   - Maintains `<vault>/.livepair/index.json` to skip duplicate backups across `100APPLE`, `101APPLE`, and repeated USB or Wi-Fi imports. Non-destructive copy (`copyFile`) never deletes source files.
-5. **Phone Wi-Fi Direct Original Upload (`/mobile`)**
-   - Built-in offline SVG QR code lets iPhones and Android phones on home Wi-Fi upload uncompressed originals directly to your Windows hard drive.
-6. **Hover-to-Play Desktop Web Gallery**
-   - Browse by year (`2026`, `2025`, `2024`...) and media type (`◉ LIVE`, `▶ MOTION`, `🎬 VIDEO`, `📷 PHOTO`) with instant hover motion playback and `中文 / English` UI toggle.
+1. **Zero-1-by-1-Selection Full-Library Sync (USB & Wi-Fi)**
+   - **USB MTP/PTP Direct Phone Pull (`/api/usb/devices`, `/api/usb/sync`)**: Detects plugged-in iPhones & Android phones (even without a Windows drive letter via Windows `Shell.Application` WPD namespace) and incrementally pulls all new photos & 4K videos while preserving subfolder album names.
+   - **One-Click Full Folder Upload (`/mobile`)**: Upload an entire `DCIM` or album folder via `webkitdirectory` without manually tapping individual photos, plus **millisecond pre-upload deduplication (`/api/mobile/precheck`)** that skips already-archived files before sending a single byte over Wi-Fi.
+   - **iOS Shortcuts Auto-Push Endpoint (`POST /api/sync/push`)**: Accepts raw streaming files with `X-Filename`, `X-Album-Name`, and `X-Is-Favorite` headers so iPhones can push 10,000+ uncompressed originals + custom virtual albums automatically when charging on home Wi-Fi.
+
+2. **100% Lossless All-Format Storage + Windows Disk Capacity Safeguard**
+   - Streams all original photo/RAW formats (`.heic`, `.heif`, `.jpg`, `.png`, `.webp`, `.avif`, `.dng`, `.cr2`, `.cr3`, `.nef`, `.arw`) and multi-GB 4K/HDR videos (`.mov`, `.mp4`, `.m4v`, `.mkv`, `.avi`) directly to your local Windows hard drive (`0` compression, `0` transcoding).
+   - Built-in real-time Windows drive space monitor (`fs.statfsSync`) warns if a low-space system drive (e.g. `C:\`) is selected and recommends switching to your largest data drive (e.g. `E:\`).
+
+3. **Zero-Extra-Space Windows NTFS Hardlink Multi-Views**
+   - Every original file is stored once in `<vault>/YYYY/YYYY-MM/` and simultaneously projected via NTFS Hardlinks (`fs.linkSync`, **0 extra bytes used**) into:
+     - `<vault>/Albums/<Phone Album Name>/` (preserves phone albums like `家庭证件`, `微信相册`)
+     - `<vault>/Categories/<AI Smart Category>/` (`实况与动态精选`, `旅行与异地足迹`, `证件票据与资料`, `影像与长视频`, `截图与待筛杂图`)
+     - `<vault>/Events/<Trip & Event Album>/` (e.g. `2025-10 东京足迹`, `2026 纪念日精选`)
+
+4. **Local AI Screening (`筛选`), Classification (`分类`), Grouping (`分组`) & Actionable Smart Search (`智能查询`)**
+   - **Offline Layer (0ms, Zero GPU/Cloud Required)**: Binary EXIF GPS (`0x8825`) & QuickTime `ISO6709` coordinate parser + 38-city offline reverse geocoder, `<= 4s` burst-shot folding (`⭐ 连拍最佳`), screenshot/sticker clutter detection, and bilingual natural-language search with synonyms & negation (e.g. `2025 东京 实况`, `老婆 精选 -截图`, `证件`, `微信`).
+   - **Deep Multimodal Vision + OCR Layer (`/api/ai/deep-scan`)**: Auto-discovers local NVIDIA GPU **Ollama Vision** (`127.0.0.1:11434`, e.g. `qwen2.5vl`) or accepts optional BYOK Gemini API key for pixel-level scene captioning and receipt/ID OCR text indexing.
+   - **Actionable Results**: Save queries as **Dynamic Smart Albums**, **Batch Lossless Export** (including companion `.MOV` files), or **Safe Quarantine / Restore** clutter without deleting originals.
 
 ---
 
@@ -34,26 +34,12 @@ Backing up a cross-ecosystem family photo library (**iPhone + Android + Windows 
 
 Requires **Node.js 20+** (zero `npm install` packages required!).
 
-### Option A: One-Click Windows Launcher
-Double-click **`Start-LivePair-Windows.bat`** (opens `http://127.0.0.1:4570`).
-
-### Option B: Terminal / CLI
 ```bash
-# Start Desktop Web Studio + LAN Mobile Uploader
+# Start LivePair Studio v2.0 Desktop + LAN Mobile Sync Server (http://127.0.0.1:4570)
 npm start
 
-# Dry-run scan from CLI
-node src/cli.js scan --src "D:\iPhone_DCIM" --vault "E:\FamilyPhotoVault"
-
-# Execute lossless year/month archive from CLI
-node src/cli.js archive --src "D:\iPhone_DCIM" --vault "E:\FamilyPhotoVault" --layout year-month
-
-# Run automated binary test suite
+# Run full automated binary & AI test suite
 npm test
 ```
 
----
-
-## 📄 License
-
-MIT
+Double-click **`Start-LivePair-Windows.bat`** on Windows to launch directly in your browser.
