@@ -1,7 +1,7 @@
 {
   "name": "livepair",
-  "version": "2.5.0",
-  "description": "Local-first iPhone Live Photo (HEIC+MOV), 4K Video & Android Motion Photo full-library sync (USB MTP/PTP + Wi-Fi precheck + iOS Shortcuts), NTFS hardlink album organizer, and offline AI photo curation & search engine for Windows.",
+  "version": "3.0.0",
+  "description": "Local-first iPhone Live Photo & Android full-library photo/4K video vault with native Android MediaStore APK (zero 100-item limit), Wireless/USB ADB album sync, NTFS hardlink multi-views, and offline AI search for Windows.",
   "type": "module",
   "main": "src/server.js",
   "bin": {

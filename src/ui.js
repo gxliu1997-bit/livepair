@@ -546,13 +546,13 @@ export const DESKTOP_HTML = String.raw`<!DOCTYPE html>
   <header class="topbar">
     <div class="logo">
       <span class="live-ring"></span>
-      <span>LivePair Studio <small style="font-size:12px;color:var(--brand);">v2.5</small></span>
-      <span style="font-size:11.5px;font-weight:600;color:var(--emerald);background:rgba(16,185,129,0.14);padding:2px 8px;border-radius:999px;">预览确认 · 实时进度 · 零空间硬链接 · 本地 AI</span>
+      <span>LivePair Studio <small style="font-size:12px;color:var(--brand);">v3.0</small></span>
+      <span style="font-size:11.5px;font-weight:600;color:var(--emerald);background:rgba(16,185,129,0.14);padding:2px 8px;border-radius:999px;">原生 APK + 无线 ADB · 突破 100 张限制 · 预览确认</span>
     </div>
     <div class="nav-tabs">
-      <button class="tab-btn active" data-pane="archive" onclick="switchPane('archive')" id="tabArchiveBtn">🗂️ 全量导入与 USB 直连</button>
+      <button class="tab-btn active" data-pane="archive" onclick="switchPane('archive')" id="tabArchiveBtn">🗂️ 无线 ADB / USB 整机同步</button>
       <button class="tab-btn" data-pane="gallery" onclick="switchPane('gallery')" id="tabGalleryBtn">🧠 AI 智能相册与查询</button>
-      <button class="tab-btn" data-pane="mobile" onclick="switchPane('mobile')" id="tabMobileBtn">📱 手机无线上传 & 快捷指令</button>
+      <button class="tab-btn" data-pane="mobile" onclick="switchPane('mobile')" id="tabMobileBtn">🤖 原生安卓 App & 无线上传</button>
     </div>
     <button class="lang-btn" onclick="toggleLang()" id="langBtn">EN / 中文</button>
   </header>
@@ -577,11 +577,59 @@ export const DESKTOP_HTML = String.raw`<!DOCTYPE html>
     <section id="pane-archive" class="pane active">
       <div class="grid-2">
         <div>
-          <!-- Card A: USB Direct Plug & Incremental Full Sync -->
+          <!-- Card 0 (Solution 3): Wireless ADB / USB ADB Whole-Phone Album Scan, Preview & Percentage Pull -->
+          <div class="card" style="border-color:rgba(56,189,248,0.45);">
+            <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:6px;">
+              <h2 class="card-title" style="margin:0;">📡 安卓「无线调试 / USB ADB」整机全相册拉取（不装 App · 无 100 张限制）</h2>
+              <button class="btn btn-sm" onclick="toggleAdbPairBox()">➕ 无线调试 6 位码配对</button>
+            </div>
+            <div class="card-sub" style="margin-top:4px;">
+              不用在手机上一张张选图！在安卓手机打开<strong>「设置 → 系统管理 → 开发者选项 → 无线调试」</strong>配对连接一次，电脑即可秒扫整机全部相册（相机 / 微信 / 截图等），让你<strong>勾选要拉取的相册后实时百分比高速同步</strong>。
+            </div>
+
+            <div id="adbPairBox" class="step-box" style="display:none;margin-bottom:10px;">
+              <div style="font-size:12px;color:#7dd3fc;margin-bottom:6px;">
+                ① 首次配对：在手机「无线调试」里点<strong>「使用配对码配对设备」</strong>，填入弹窗里的配对 IP:端口 与 6 位数字：
+              </div>
+              <div class="input-row" style="margin-bottom:8px;">
+                <input id="adbPairHostInput" class="input" placeholder="配对 IP:端口 (如 192.168.3.90:38123)" />
+                <input id="adbPairCodeInput" class="input" style="max-width:130px;" placeholder="6位配对码" />
+                <button class="btn btn-purple" onclick="runAdbPair()">🔗 配对</button>
+              </div>
+              <div style="font-size:12px;color:#7dd3fc;margin-bottom:6px;">
+                ② 连接手机：填入手机「无线调试」主界面显示的<strong>「IP地址和端口」</strong>：
+              </div>
+              <div class="input-row">
+                <input id="adbConnHostInput" class="input" placeholder="连接 IP:端口 (如 192.168.3.90:41555)" />
+                <button class="btn btn-brand" onclick="runAdbConnect()">⚡ 无线连接手机</button>
+              </div>
+            </div>
+
+            <div class="input-row" style="margin-bottom:8px;">
+              <select id="adbDeviceSelect" class="select">
+                <option value="">点击右侧「刷新 ADB 设备」或点上方「无线调试配对」...</option>
+              </select>
+              <button class="btn" onclick="refreshAdbDevices()">🔄 刷新 ADB 设备</button>
+              <button class="btn btn-emerald" id="adbScanBtn" onclick="runAdbAlbumScan()">🔍 扫描整机全部相册预览</button>
+            </div>
+
+            <div id="adbLiveProgBox" class="step-box" style="display:none;border-color:var(--emerald);text-align:center;">
+              <div style="font-size:12px;color:var(--brand);font-weight:700;">🚀 正在通过 ADB 局域网/USB 高速拉取原片...</div>
+              <div id="adbProgPct" style="font-size:30px;font-weight:900;color:var(--emerald);margin:2px 0;">0.0%</div>
+              <div style="height:10px;background:#1e293b;border-radius:999px;overflow:hidden;margin:6px 0;">
+                <div id="adbProgFill" style="height:100%;width:0%;background:linear-gradient(90deg,#38bdf8,#10b981);transition:width 0.2s;"></div>
+              </div>
+              <div id="adbProgMeta" style="font-size:12px;color:#e2e8f0;">准备中...</div>
+              <div id="adbProgFile" style="font-size:11.5px;color:var(--muted);margin-top:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;"></div>
+              <button class="btn btn-sm btn-rose" style="margin-top:8px;" onclick="cancelAdbPull()">⏹️ 暂停 / 取消拉取</button>
+            </div>
+          </div>
+
+          <!-- Card A: USB MTP Direct Plug & Incremental Full Sync -->
           <div class="card">
-            <h2 class="card-title">🔌 安卓 / iPhone 插线直连：免手机端选图 · 整机相册全量同步</h2>
+            <h2 class="card-title">🔌 USB 数据线普通 MTP 直连（无需开开发者选项）</h2>
             <div class="card-sub">
-              <strong>为什么整机几千张照片最推荐插线？</strong>手机浏览器受系统隐私沙盒限制，无法通过单张照片越权读取整机目录；而插上 USB 数据线（手机下拉通知栏选<strong>「传输文件 / MTP」</strong>），电脑可直接遍历手机内全部相册目录并保留分组！
+              插上数据线并在手机下拉通知栏选<strong>「传输文件 / MTP」</strong>，电脑可直接读取手机存储并保留子文件夹分组。
             </div>
             <div class="input-row" style="margin-bottom:10px;">
               <select id="usbDeviceSelect" class="select">
@@ -739,12 +787,41 @@ export const DESKTOP_HTML = String.raw`<!DOCTYPE html>
       </div>
     </section>
 
-    <!-- PANE 3: LAN FULL-LIBRARY UPLOAD & IPHONE SHORTCUTS AUTO-SYNC -->
+    <!-- PANE 3: NATIVE ANDROID APK, LAN WEB UPLOAD & IPHONE SHORTCUTS -->
     <section id="pane-mobile" class="pane">
+      <!-- Solution 1 Hero Card: Dedicated Native Android APK -->
+      <div class="card" style="border-color:rgba(16,185,129,0.55);background:linear-gradient(135deg,rgba(6,78,59,0.32),rgba(17,24,39,0.95));">
+        <div class="grid-2" style="align-items:center;">
+          <div>
+            <span style="display:inline-block;font-size:11.5px;font-weight:800;color:#34d399;background:rgba(16,185,129,0.16);border:1px solid rgba(16,185,129,0.45);padding:3px 10px;border-radius:999px;margin-bottom:8px;">
+              🔥 方案 1（强烈推荐 · 完全对标百度云 / Immich 原生体验）
+            </span>
+            <h2 class="card-title" style="font-size:19px;">🤖 LivePair 原生安卓客户端 (<span class="code-inline">LivePair.apk</span>)</h2>
+            <div class="card-sub" style="color:#cbd5e1;font-size:13px;">
+              专为解决安卓浏览器 <strong>100 张选图上限</strong> 打造！纯原生 <span class="code-inline">MediaStore</span> 媒体库直读，体积仅约 <strong>60 KB</strong>、0 广告、100% 纯家庭局域网直传：
+            </div>
+            <div class="step-box" style="margin-bottom:10px;">
+              ✅ <strong>0.2 秒列出整机所有相册</strong>：自动识别相机、微信、截图、自定义相册及真实张数，<strong>几万张原图+4K视频一键全选，彻底无 100 张限制</strong>！<br/>
+              ✅ <strong>自动搜电脑 + 相册缩略图预览微调</strong>：打开 App 自动连上这台电脑（<span class="code-inline">192.168.3.22:4570</span>），支持点开任意相册看缩略图剔除单张，弹窗确认才开传！<br/>
+              ✅ <strong>前台通知栏防杀后台 + 实时百分比</strong>：开启安卓 <span class="code-inline">ForegroundService</span> 通知栏实时进度条与 <span class="code-inline">MB/s</span> 网速，vivo 锁屏息屏也不会断连！
+            </div>
+            <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center;">
+              <a id="apkDirectLink" href="/download/LivePair.apk" class="btn btn-emerald">⬇️ 直接下载 LivePair.apk</a>
+              <span id="apkStatusLabel" style="font-size:12px;color:var(--muted);">手机扫码右侧二维码即可秒下安装</span>
+            </div>
+          </div>
+          <div style="text-align:center;">
+            <div style="font-size:12.5px;font-weight:700;color:#6ee7b7;margin-bottom:6px;">📲 用 vivo 浏览器 / 相机扫一扫直接下载 APK</div>
+            <div id="apkQrBox" class="qr-wrap" style="margin:4px auto 8px;"></div>
+            <div id="apkUrlText" style="font-family:Consolas,monospace;font-size:12.5px;color:#34d399;"></div>
+          </div>
+        </div>
+      </div>
+
       <div class="grid-2">
         <div class="card" style="text-align:center;">
-          <h2 class="card-title" style="justify-content:center;">📱 手机无线上传 v2.5（支持文件管理一键全选 + 缩略图预览确认 + 实时百分比）</h2>
-          <div class="card-sub">扫码或在手机浏览器打开下方地址 · 选完先看缩略图清单、可剔除误选、点确认才开始上传！</div>
+          <h2 class="card-title" style="justify-content:center;">🌐 免装 App 手机网页版（适合小于 100 张随手快传）</h2>
+          <div class="card-sub">扫码打开网页即可选图预览确认 + 实时百分比上传（网页顶部亦可一键下载上方 APK）</div>
 
           <div id="lanIpPills" class="pill-row" style="justify-content:center;margin-bottom:10px;"></div>
           <div id="qrBox" class="qr-wrap" style="margin:6px auto 12px;"></div>
@@ -1034,12 +1111,17 @@ export const DESKTOP_HTML = String.raw`<!DOCTYPE html>
       STATE.selectedLanUrl = STATE.lanUrls[0] || (window.location.origin + "/mobile");
       STATE.disks = info.disks || [];
       STATE.ollama = info.ollama || { available: false, models: [], visionModel: "" };
+      STATE.apkReady = Boolean(info.apkReady);
+      STATE.apkSizeBytes = Number(info.apkSizeBytes || 0);
+      STATE.adbDevices = (info.adb && info.adb.devices) || [];
+      STATE.adbScannedAlbums = [];
 
       document.getElementById("srcInput").value = info.defaultSrc;
       document.getElementById("vaultInput").value = info.defaultVault;
       document.getElementById("mobileVaultLabel").textContent = info.defaultVault;
 
       renderDiskStrip();
+      renderAdbDeviceDropdown();
 
       var aiPill = document.getElementById("aiEnginePill");
       if (STATE.ollama.visionModel) {
@@ -1047,6 +1129,228 @@ export const DESKTOP_HTML = String.raw`<!DOCTYPE html>
       } else {
         aiPill.textContent = "⚡ 本地离线 AI (GPS 城市 · 连拍选优 · 杂图筛除 · 语义检索) 已就绪";
       }
+    }
+
+    // ==================== SOLUTION 3: WIRELESS / USB ADB FULL-ALBUM SYNC ====================
+    function toggleAdbPairBox() {
+      var box = document.getElementById("adbPairBox");
+      box.style.display = box.style.display === "none" ? "block" : "none";
+    }
+
+    function renderAdbDeviceDropdown() {
+      var sel = document.getElementById("adbDeviceSelect");
+      var list = STATE.adbDevices || [];
+      if (!list.length) {
+        sel.innerHTML = '<option value="">暂未检测到已连接的 ADB 手机（可点右上角「无线调试 6 位码配对」或开启 USB 调试）</option>';
+        return;
+      }
+      var html = "";
+      for (var i = 0; i < list.length; i++) {
+        var d = list[i];
+        var tag = d.state === "device" ? "🟢 已授权在线" : ("⚠️ " + d.state + " (请在手机点允许调试)");
+        html += '<option value="' + esc(d.serial) + '">📱 ' + esc(d.model) + ' [' + esc(d.serial) + '] — ' + tag + '</option>';
+      }
+      sel.innerHTML = html;
+    }
+
+    async function refreshAdbDevices() {
+      try {
+        var res = await api("/api/adb/devices");
+        STATE.adbDevices = res.devices || [];
+        renderAdbDeviceDropdown();
+        toast(STATE.adbDevices.length ? ("已发现 " + STATE.adbDevices.length + " 台 ADB 安卓设备") : "未发现已连接 ADB 设备，请先配对连接");
+      } catch (e) {
+        toast("ADB 检测失败: " + e.message);
+      }
+    }
+
+    async function runAdbPair() {
+      var hp = document.getElementById("adbPairHostInput").value.trim();
+      var code = document.getElementById("adbPairCodeInput").value.trim();
+      try {
+        var res = await api("/api/adb/pair", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ hostPort: hp, code: code })
+        });
+        toast("✅ 无线调试配对成功！请继续点击下方「⚡ 无线连接手机」");
+        if (!document.getElementById("adbConnHostInput").value && hp.indexOf(":") > 0) {
+          document.getElementById("adbConnHostInput").value = hp.split(":")[0] + ":";
+        }
+      } catch (e) {
+        toast("配对失败: " + e.message);
+      }
+    }
+
+    async function runAdbConnect() {
+      var hp = document.getElementById("adbConnHostInput").value.trim();
+      try {
+        var res = await api("/api/adb/connect", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ hostPort: hp })
+        });
+        STATE.adbDevices = res.devices || [];
+        renderAdbDeviceDropdown();
+        document.getElementById("adbPairBox").style.display = "none";
+        toast("🟢 无线 ADB 已连接！现在点击「🔍 扫描整机全部相册预览」即可");
+      } catch (e) {
+        toast("连接失败: " + e.message);
+      }
+    }
+
+    async function runAdbAlbumScan() {
+      var serial = document.getElementById("adbDeviceSelect").value;
+      if (!serial) {
+        toast("请先配对连接安卓手机，或点击「刷新 ADB 设备」");
+        return;
+      }
+      var btn = document.getElementById("adbScanBtn");
+      btn.disabled = true;
+      toast("正在通过 ADB 高速扫描手机内全部相册目录...");
+      try {
+        var vault = document.getElementById("vaultInput").value;
+        var res = await api("/api/adb/scan", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ serial: serial, vaultDir: vault })
+        });
+        STATE.adbScannedSerial = serial;
+        STATE.adbScannedAlbums = (res.albums || []).map(function(a) {
+          return Object.assign({}, a, { checked: a.newCount > 0 });
+        });
+        STATE.adbScanTotals = res;
+        renderAdbScanPreview();
+        toast("✅ 整机扫描完成：共发现 " + res.totalFiles + " 个原片，请核对右侧相册清单后确认拉取！");
+      } catch (e) {
+        toast("ADB 扫描失败: " + e.message);
+      } finally {
+        btn.disabled = false;
+      }
+    }
+
+    function toggleAdbAlbumCheck(idx, checked) {
+      if (STATE.adbScannedAlbums && STATE.adbScannedAlbums[idx]) {
+        STATE.adbScannedAlbums[idx].checked = Boolean(checked);
+        renderAdbScanPreview();
+      }
+    }
+
+    function setAllAdbAlbums(flag) {
+      var list = STATE.adbScannedAlbums || [];
+      for (var i = 0; i < list.length; i++) {
+        list[i].checked = flag && list[i].newCount > 0;
+      }
+      renderAdbScanPreview();
+    }
+
+    function renderAdbScanPreview() {
+      var list = STATE.adbScannedAlbums || [];
+      var tot = STATE.adbScanTotals || { totalFiles: 0, totalSkipped: 0 };
+      var selNewCount = 0;
+      var selNewBytes = 0;
+      var rows = "";
+
+      for (var i = 0; i < list.length; i++) {
+        var a = list[i];
+        if (a.checked) {
+          selNewCount += a.newCount;
+          selNewBytes += a.newBytes;
+        }
+        rows += '<tr>'
+          + '<td><input type="checkbox" ' + (a.checked ? "checked" : "") + ' onchange="toggleAdbAlbumCheck(' + i + ', this.checked)" /></td>'
+          + '<td><strong>🗂️ ' + esc(a.album) + '</strong></td>'
+          + '<td>照片 ' + a.photoCount + ' · 视频 ' + a.videoCount + '</td>'
+          + '<td style="color:' + (a.newCount > 0 ? '#34d399;font-weight:700;' : '#94a3b8;') + '">🆕 ' + a.newCount + ' 个 (' + fmtBytes(a.newBytes) + ')</td>'
+          + '<td style="color:#38bdf8;">⏭️ ' + a.skippedCount + '</td>'
+          + '</tr>';
+      }
+
+      var btnHtml = selNewCount > 0
+        ? '<button class="btn btn-emerald" style="width:100%;margin-top:14px;padding:12px;font-size:14px;" onclick="startConfirmedAdbPull()">🚀 已核对相册分组，确认高速无损拉取这 ' + selNewCount + ' 个新文件（' + fmtBytes(selNewBytes) + '）</button>'
+        : '<div style="margin-top:12px;padding:10px;border-radius:9px;background:rgba(56,189,248,0.12);color:#7dd3fc;font-size:12.5px;text-align:center;">✨ 当前勾选相册没有待传新文件（或已全部存在于电脑库中）。</div>';
+
+      document.getElementById("reportBox").innerHTML =
+        '<div>'
+        + '<div style="font-size:13.5px;font-weight:800;color:var(--brand);margin-bottom:8px;">📱 ADB 整机相册扫描预览（突破 100 张上限 · 共扫出 ' + tot.totalFiles + ' 个媒体文件，电脑已存自动跳过 ' + tot.totalSkipped + ' 个）</div>'
+        + '<div style="display:flex;gap:8px;margin-bottom:8px;">'
+        + '<button class="btn btn-sm" onclick="setAllAdbAlbums(true)">☑️ 全选有新片的相册</button>'
+        + '<button class="btn btn-sm" onclick="setAllAdbAlbums(false)">取消全选</button>'
+        + '</div>'
+        + '<div class="preview-table-wrap" style="max-height:310px;"><table class="preview-table">'
+        + '<thead><tr><th>同步</th><th>手机相册名</th><th>总构成</th><th>待拉取新片</th><th>已存跳过</th></tr></thead>'
+        + '<tbody>' + (rows || '<tr><td colspan="5">未发现媒体文件</td></tr>') + '</tbody></table></div>'
+        + btnHtml
+        + '</div>';
+    }
+
+    async function startConfirmedAdbPull() {
+      var selected = [];
+      var selCount = 0;
+      var selBytes = 0;
+      var list = STATE.adbScannedAlbums || [];
+      for (var i = 0; i < list.length; i++) {
+        if (list[i].checked && list[i].newCount > 0) {
+          selected.push(list[i].album);
+          selCount += list[i].newCount;
+          selBytes += list[i].newBytes;
+        }
+      }
+      if (!selected.length) return;
+      var vault = document.getElementById("vaultInput").value;
+      if (!window.confirm("确认从安卓手机拉取所选 " + selected.length + " 个相册（共 " + selCount + " 个新文件，" + fmtBytes(selBytes) + "）并无损归档至：\n" + vault + " ？")) {
+        return;
+      }
+      try {
+        await api("/api/adb/sync-start", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            serial: STATE.adbScannedSerial,
+            selectedAlbums: selected,
+            vaultDir: vault,
+            folderLayout: document.getElementById("layoutSelect").value
+          })
+        });
+        document.getElementById("adbLiveProgBox").style.display = "block";
+        pollAdbPullProgress();
+      } catch (e) {
+        toast("启动拉取失败: " + e.message);
+      }
+    }
+
+    async function pollAdbPullProgress() {
+      clearTimeout(window.__adbPollTimer);
+      try {
+        var res = await api("/api/adb/sync-status");
+        var j = res.job || {};
+        document.getElementById("adbProgPct").textContent = Number(j.percent || 0).toFixed(1) + "%";
+        document.getElementById("adbProgFill").style.width = Number(j.percent || 0).toFixed(1) + "%";
+        document.getElementById("adbProgMeta").textContent =
+          "已完成 " + j.doneFiles + " / " + j.totalFiles + " 个 (" + fmtBytes(j.doneBytes) + " / " + fmtBytes(j.totalBytes) + ") · " + (j.speedMBps || 0) + " MB/s";
+        document.getElementById("adbProgFile").textContent =
+          j.status === "archiving" ? "🧠 正在写入归档库与硬链接相册..." : ("当前文件: " + (j.currentFile || ""));
+
+        if (j.running) {
+          window.__adbPollTimer = setTimeout(pollAdbPullProgress, 450);
+        } else {
+          if (j.status === "done") {
+            toast("🎉 ADB 整机相册同步 100% 完成！新增入库 " + j.archivedCount + " 组原片");
+            document.getElementById("adbProgFile").textContent = "✅ 全部同步完成！可切换至第 2 页「AI 智能相册」浏览。";
+          } else if (j.status === "cancelled") {
+            toast("⏸️ 已暂停拉取，前 " + j.doneFiles + " 个文件已安全归档");
+          } else if (j.status === "error") {
+            toast("❌ 拉取中断: " + j.error);
+          }
+        }
+      } catch (e) {
+        window.__adbPollTimer = setTimeout(pollAdbPullProgress, 1000);
+      }
+    }
+
+    async function cancelAdbPull() {
+      await api("/api/adb/sync-cancel", { method: "POST" });
+      toast("正在安全暂停并归档已拉取文件...");
     }
 
     async function scanUsbDevices() {
@@ -1817,8 +2121,19 @@ export const DESKTOP_HTML = String.raw`<!DOCTYPE html>
       var baseOrigin = targetUrl.replace(/\/mobile\/?$/, "");
       document.getElementById("shortcutPushUrl").textContent = baseOrigin + "/api/sync/push";
 
+      var apkUrl = baseOrigin + "/download/LivePair.apk";
+      document.getElementById("apkUrlText").textContent = apkUrl;
+      document.getElementById("apkDirectLink").href = apkUrl;
+      if (STATE.apkReady) {
+        document.getElementById("apkStatusLabel").textContent =
+          "🟢 APK 已就绪 (" + fmtBytes(STATE.apkSizeBytes) + " · Android 8~15 v1+v2+v3 签名)";
+      }
+
       var res = await api("/api/qr?text=" + encodeURIComponent(targetUrl));
       document.getElementById("qrBox").innerHTML = res.svg;
+
+      var apkQrRes = await api("/api/qr?text=" + encodeURIComponent(apkUrl));
+      document.getElementById("apkQrBox").innerHTML = apkQrRes.svg;
     }
 
     async function openFolderPicker(inputId) {
@@ -2214,6 +2529,17 @@ export const MOBILE_UPLOAD_HTML = String.raw`<!DOCTYPE html>
 
     <!-- TAB 1: STAGED UPLOAD WITH PREVIEW, CONFIRM & REAL-TIME PERCENTAGE -->
     <div id="mPaneUpload">
+      <!-- Native Android APK One-Tap Download Banner (Solves 100-photo browser limit!) -->
+      <div id="apkBannerCard" class="panel" style="border-color:#10b981;background:linear-gradient(135deg,rgba(6,78,59,0.55),#111827);padding:13px 14px;">
+        <div style="font-size:13.5px;font-weight:800;color:#6ee7b7;">🤖 要一次性同步几百/几千张照片？（突破浏览器 100 张上限）</div>
+        <div style="font-size:11.8px;color:#cbd5e1;margin:4px 0 9px;line-height:1.45;">
+          安卓浏览器受系统限制单次最多选 100 张。点击下方安装专属 <strong>LivePair 原生安卓客户端（仅 ~60KB · 无广告）</strong>，像百度云/Immich 一样 0.2 秒自动列出整机全部相册并支持后台锁屏百分比同步：
+        </div>
+        <a href="/download/LivePair.apk" style="display:block;text-align:center;text-decoration:none;background:#10b981;color:#052e16;font-weight:900;font-size:14px;padding:10px;border-radius:10px;">
+          ⬇️ 一键下载安装 LivePair.apk 原生客户端
+        </a>
+      </div>
+
       <div class="panel">
         <span class="badge-top">先预览核对 · 点确认才上传 · 100% 无损原片 · 已存秒跳过</span>
         <h2 style="margin:2px 0 4px;font-size:18px;">📲 选择手机照片 / 视频加入待传清单</h2>

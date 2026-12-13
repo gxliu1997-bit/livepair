@@ -2,6 +2,8 @@ node_modules/
 vault/
 demo-inbox/
 .livepair-uploads/
+android-app/build/
+android-app/*.jks
 *.env
 .DS_Store
 Thumbs.db

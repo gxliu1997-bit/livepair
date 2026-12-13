@@ -24,6 +24,15 @@ import {
   detectConnectedUsbDevices,
   pullMediaFromMtpDevice
 } from "./usb-sync.js";
+import {
+  listAdbDevices,
+  pairWirelessAdb,
+  connectWirelessAdb,
+  scanAdbDeviceAlbums,
+  startAdbAlbumPullJob,
+  getAdbSyncJobStatus,
+  cancelAdbSyncJob
+} from "./adb-sync.js";
 import { generateQrSvg } from "./qrcode.js";
 import { createSampleFamilyInbox } from "./demo-fixtures.js";
 import { DESKTOP_HTML, MOBILE_UPLOAD_HTML } from "./ui.js";
@@ -209,10 +218,30 @@ export function createLivePairServer(options = {}) {
         return;
       }
 
+      if (pathname === "/download/LivePair.apk" && method === "GET") {
+        const apkFile = path.join(PROJECT_ROOT, "dist", "LivePair.apk");
+        if (!fs.existsSync(apkFile)) {
+          sendJson(res, { ok: false, error: "LivePair.apk 尚未生成，请运行 android-app/build-apk.ps1" }, 404);
+          return;
+        }
+        const st = fs.statSync(apkFile);
+        res.writeHead(200, {
+          "Content-Type": "application/vnd.android.package-archive",
+          "Content-Disposition": 'attachment; filename="LivePair.apk"',
+          "Content-Length": st.size,
+          "Cache-Control": "no-store"
+        });
+        fs.createReadStream(apkFile).pipe(res);
+        return;
+      }
+
       if (pathname === "/api/info" && method === "GET") {
         const ollama = await detectLocalOllamaVision();
         const disks = getWindowsDiskStats();
         const index = loadVaultIndex(activeVaultDir);
+        const apkFile = path.join(PROJECT_ROOT, "dist", "LivePair.apk");
+        const apkReady = fs.existsSync(apkFile);
+        const adbInfo = await listAdbDevices();
         sendJson(res, {
           ok: true,
           defaultSrc: defaultSrcDir,
@@ -220,8 +249,67 @@ export function createLivePairServer(options = {}) {
           lanUrls: getLanUrls(port),
           disks,
           ollama,
+          apkReady,
+          apkSizeBytes: apkReady ? fs.statSync(apkFile).size : 0,
+          adb: adbInfo,
           vaultCount: index.items.filter((i) => !i.quarantined).length
         });
+        return;
+      }
+
+      // ==================== SOLUTION 3: WIRELESS / USB ADB FULL-ALBUM SYNC ====================
+      if (pathname === "/api/adb/devices" && method === "GET") {
+        const info = await listAdbDevices();
+        sendJson(res, { ok: true, ...info });
+        return;
+      }
+
+      if (pathname === "/api/adb/pair" && method === "POST") {
+        const body = await readJsonBody(req);
+        const pairRes = await pairWirelessAdb(body.hostPort, body.code);
+        sendJson(res, pairRes);
+        return;
+      }
+
+      if (pathname === "/api/adb/connect" && method === "POST") {
+        const body = await readJsonBody(req);
+        const connRes = await connectWirelessAdb(body.hostPort);
+        sendJson(res, connRes);
+        return;
+      }
+
+      if (pathname === "/api/adb/scan" && method === "POST") {
+        const body = await readJsonBody(req);
+        const vault = path.resolve(String(body.vaultDir || activeVaultDir));
+        activeVaultDir = vault;
+        const scanRes = await scanAdbDeviceAlbums(String(body.serial || "").trim(), vault);
+        const { _fullAlbums, ...publicScan } = scanRes;
+        sendJson(res, publicScan);
+        return;
+      }
+
+      if (pathname === "/api/adb/sync-start" && method === "POST") {
+        const body = await readJsonBody(req);
+        const vault = path.resolve(String(body.vaultDir || activeVaultDir));
+        activeVaultDir = vault;
+        const jobStatus = await startAdbAlbumPullJob({
+          serial: String(body.serial || "").trim(),
+          selectedAlbums: Array.isArray(body.selectedAlbums) ? body.selectedAlbums : null,
+          vaultDir: vault,
+          stagingRoot: uploadStagingRoot,
+          folderLayout: body.folderLayout || "year-month"
+        });
+        sendJson(res, { ok: true, job: jobStatus });
+        return;
+      }
+
+      if (pathname === "/api/adb/sync-status" && method === "GET") {
+        sendJson(res, { ok: true, job: getAdbSyncJobStatus() });
+        return;
+      }
+
+      if (pathname === "/api/adb/sync-cancel" && method === "POST") {
+        sendJson(res, cancelAdbSyncJob());
         return;
       }
 

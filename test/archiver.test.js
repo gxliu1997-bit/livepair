@@ -104,11 +104,29 @@ test("LivePair v2.0 end-to-end: GPS city recognition, burst folding, NTFS hardli
     const base = `http://127.0.0.1:${port}`;
 
     try {
-      // 5a. /api/info returns Windows disks & vault count
+      // 5a. /api/info returns Windows disks, ADB status & vault count
       const infoJson = await (await fetch(`${base}/api/info`)).json();
       assert.equal(infoJson.ok, true);
       assert.equal(infoJson.vaultCount, 7);
       assert.equal(Array.isArray(infoJson.disks) && infoJson.disks.length >= 1, true);
+      assert.equal(typeof infoJson.adb, "object");
+
+      // 5a-2. /api/adb/devices and /api/adb/sync-status endpoints respond cleanly
+      const adbDevRes = await (await fetch(`${base}/api/adb/devices`)).json();
+      assert.equal(adbDevRes.ok, true);
+      assert.equal(Array.isArray(adbDevRes.devices), true);
+      const adbJobRes = await (await fetch(`${base}/api/adb/sync-status`)).json();
+      assert.equal(adbJobRes.ok, true);
+      assert.equal(adbJobRes.job.status, "idle");
+
+      // 5a-3. /download/LivePair.apk serves the compiled & signed native Android client
+      assert.equal(infoJson.apkReady, true, "Compiled dist/LivePair.apk must be detected by /api/info");
+      const apkRes = await fetch(`${base}/download/LivePair.apk`);
+      assert.equal(apkRes.status, 200);
+      assert.equal(apkRes.headers.get("content-type"), "application/vnd.android.package-archive");
+      const apkBuf = Buffer.from(await apkRes.arrayBuffer());
+      assert.equal(apkBuf.toString("ascii", 0, 2), "PK", "Served APK must be a valid ZIP/APK archive");
+      assert.equal(apkBuf.length > 20000, true);
 
       // 5b. Natural-language AI Search ("2025 东京", "老婆 实况 -截图", "证件") + Clean Mode
       const qTokyo = await (await fetch(`${base}/api/gallery?q=${encodeURIComponent("2025 东京")}`)).json();
