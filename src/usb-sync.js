@@ -60,7 +60,7 @@ foreach ($it in $items) {
   $p = [string]$it.Path
   $t = [string]$it.Type
   $n = [string]$it.Name
-  if ((-not $it.IsFileSystem -and ($p -match 'usb#' -or $t -match '便携|Portable|Phone|Camera|iPhone|Android')) -or ($it.IsFileSystem -and $t -match 'U 盘|可移动|Removable|SD')) {
+  if ((-not $it.IsFileSystem -and ($p -match 'usb#|vid_|wpd|mtp' -or $t -match '便携|移动电话|手机|相机|Portable|Phone|Camera|iPhone|Android|MTP|PTP')) -or ($it.IsFileSystem -and $t -match 'U 盘|可移动|Removable|SD')) {
     $res += [PSCustomObject]@{
       name = $n
       type = $t
@@ -127,7 +127,7 @@ function Walk-MtpFolder($folderItem, $albumHint, $depth) {
   foreach ($child in $folder.Items()) {
     $cname = [string]$child.Name
     if ($child.IsFolder) {
-      if ($depth -eq 0 -or $cname -match 'Internal|内部|存储|Storage|DCIM|Pictures|Movies|Download|APPLE|Camera|Screenshots|WeiXin') {
+      if ($depth -eq 0 -or $cname -match 'Internal|内部|存储|Storage|DCIM|Pictures|Movies|Download|APPLE|Camera|Screenshots|WeiXin|WeChat|tencent|MicroMsg|Albums?|相册') {
         Walk-MtpFolder $child $cname ($depth + 1)
       } elseif ($depth -ge 2) {
         Walk-MtpFolder $child $cname ($depth + 1)

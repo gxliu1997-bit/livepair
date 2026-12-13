@@ -301,7 +301,18 @@ export function createLivePairServer(options = {}) {
           return;
         }
         const plan = scanAndPlan(src, vault, { folderLayout: body.folderLayout || "year-month" });
-        sendJson(res, { ok: true, summary: plan.summary });
+        const previewItems = plan.planned.slice(0, 120).map((p, idx) => ({
+          idx,
+          status: p.status,
+          unitType: p.unitType,
+          fileName: p.status === "ready" ? p.primary.fileName : p.fileName,
+          companionName: p.status === "ready" ? (p.companion ? p.companion.fileName : "") : (p.companionName || ""),
+          album: p.status === "ready" ? (p.primary.album || "相机胶卷") : "",
+          displayTime: p.captureDate ? p.captureDate.displayTime : "",
+          yearMonth: p.captureDate ? p.captureDate.yearMonth : "",
+          totalBytes: p.totalBytes || 0
+        }));
+        sendJson(res, { ok: true, summary: plan.summary, previewItems, totalPlanned: plan.planned.length });
         return;
       }
 
@@ -326,6 +337,77 @@ export function createLivePairServer(options = {}) {
         createSampleFamilyInbox(defaultSrcDir);
         const archiveResult = executeArchive(defaultSrcDir, vault, { folderLayout: "year-month" });
         sendJson(res, { ok: true, inboxDir: defaultSrcDir, archiveResult });
+        return;
+      }
+
+      // Purge synthetic demo test fixtures (< 4KB 1x1 test files) while keeping 100% of real phone photos/videos
+      if (pathname === "/api/vault/purge-demos" && method === "POST") {
+        const body = await readJsonBody(req);
+        const vault = path.resolve(String(body.vaultDir || activeVaultDir));
+        const index = loadVaultIndex(vault);
+        const kept = [];
+        let purged = 0;
+
+        for (const it of index.items) {
+          const isSyntheticDemo =
+            (Number(it.totalBytes || 0) < 4096 && Number(it.width || 0) <= 1 && Number(it.height || 0) <= 1) ||
+            /^(IMG_0520|IMG_0521|IMG_2048|PXL_20260214_164510|mmexport1692343800000|护照首页备份_2025|Screenshot_2026-03-05-14-22-10)(_\d+)?$/i.test(String(it.title || ""));
+
+          if (isSyntheticDemo && Number(it.totalBytes || 0) < 8192) {
+            purged++;
+            for (const rel of [it.primaryRelPath, it.companionRelPath]) {
+              if (!rel) continue;
+              const abs = path.join(vault, rel);
+              if (fs.existsSync(abs)) {
+                try { fs.unlinkSync(abs); } catch {}
+              }
+              for (const [h, hRel] of Object.entries(index.hashes)) {
+                if (hRel === rel) delete index.hashes[h];
+              }
+            }
+          } else {
+            kept.push(it);
+          }
+        }
+
+        index.items = rebuildVaultIntelligence(kept);
+        syncHardlinkViews(vault, index.items);
+        saveVaultIndex(vault, index);
+        sendJson(res, { ok: true, purgedCount: purged, remainingCount: index.items.length });
+        return;
+      }
+
+      // Permanently delete selected items from vault (user-confirmed)
+      if (pathname === "/api/curation/delete" && method === "POST") {
+        const body = await readJsonBody(req);
+        const vault = path.resolve(String(body.vaultDir || activeVaultDir));
+        const ids = new Set(Array.isArray(body.ids) ? body.ids : []);
+        const index = loadVaultIndex(vault);
+        const kept = [];
+        let deleted = 0;
+
+        for (const it of index.items) {
+          if (ids.has(it.id)) {
+            deleted++;
+            for (const rel of [it.primaryRelPath, it.companionRelPath]) {
+              if (!rel) continue;
+              const abs = path.join(vault, rel);
+              if (fs.existsSync(abs)) {
+                try { fs.unlinkSync(abs); } catch {}
+              }
+              for (const [h, hRel] of Object.entries(index.hashes)) {
+                if (hRel === rel) delete index.hashes[h];
+              }
+            }
+          } else {
+            kept.push(it);
+          }
+        }
+
+        index.items = rebuildVaultIntelligence(kept);
+        syncHardlinkViews(vault, index.items);
+        saveVaultIndex(vault, index);
+        sendJson(res, { ok: true, deletedCount: deleted, remainingCount: index.items.length });
         return;
       }
 
@@ -539,6 +621,7 @@ export function createLivePairServer(options = {}) {
         const files = Array.isArray(body.files) ? body.files : [];
         const { sigs } = getVaultFileSignatures(activeVaultDir);
         const needUploadIndices = [];
+        const existsFlags = [];
         let skippedExisting = 0;
 
         for (let i = 0; i < files.length; i++) {
@@ -547,11 +630,24 @@ export function createLivePairServer(options = {}) {
           const sz = Number(f.size || 0);
           if (bn && sz > 0 && sigs.has(`${bn}::${sz}`)) {
             skippedExisting++;
+            existsFlags.push(true);
           } else {
             needUploadIndices.push(i);
+            existsFlags.push(false);
           }
         }
-        sendJson(res, { ok: true, needUploadIndices, skippedExisting, totalChecked: files.length });
+        const disks = getWindowsDiskStats();
+        const drivePrefix = activeVaultDir.slice(0, 2).toUpperCase();
+        const matchedDisk = disks.find((d) => String(d.drive || "").toUpperCase() === drivePrefix);
+        sendJson(res, {
+          ok: true,
+          needUploadIndices,
+          existsFlags,
+          skippedExisting,
+          totalChecked: files.length,
+          vaultDir: activeVaultDir,
+          vaultFreeGB: matchedDisk ? matchedDisk.freeGB : null
+        });
         return;
       }
 

@@ -123,7 +123,16 @@ test("LivePair v2.0 end-to-end: GPS city recognition, burst folding, NTFS hardli
       const qClean = await (await fetch(`${base}/api/gallery?clean=1`)).json();
       assert.equal(qClean.items.length, 5);
 
-      // 5c. Network Pre-check (/api/mobile/precheck) skips already-archived files in 0 bytes!
+      // 5c. /api/scan returns file-level previewItems before archiving
+      const scanRes = await (await fetch(`${base}/api/scan`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ sourceDir: inboxDir, vaultDir })
+      })).json();
+      assert.equal(scanRes.ok, true);
+      assert.equal(Array.isArray(scanRes.previewItems) && scanRes.previewItems.length === 8, true);
+
+      // 5d. Network Pre-check (/api/mobile/precheck) returns existsFlags & vault disk info
       const existingSize = fs.statSync(tokyoHeic).size;
       const preRes = await (await fetch(`${base}/api/mobile/precheck`, {
         method: "POST",
@@ -137,6 +146,8 @@ test("LivePair v2.0 end-to-end: GPS city recognition, burst folding, NTFS hardli
       })).json();
       assert.equal(preRes.skippedExisting, 1);
       assert.deepEqual(preRes.needUploadIndices, [1]);
+      assert.deepEqual(preRes.existsFlags, [true, false]);
+      assert.equal(typeof preRes.vaultDir, "string");
 
       // 5d. iOS Shortcuts Zero-Selection Auto-Push (/api/sync/push) with custom album & favorite flag
       const honeymoonJpg = buildJpegWithExifAndXmp({
@@ -201,6 +212,25 @@ test("LivePair v2.0 end-to-end: GPS city recognition, burst folding, NTFS hardli
       assert.equal(clipRes.status, 200);
       const clipBuf = Buffer.from(await clipRes.arrayBuffer());
       assert.equal(clipBuf.toString("ascii", 4, 8), "ftyp");
+
+      // 5h. Upload a >16KB simulated real phone photo, run /api/vault/purge-demos, verify real photo is preserved & tiny demos removed!
+      const realPhonePayload = Buffer.concat([honeymoonJpg, Buffer.alloc(20000, 0x55)]);
+      await fetch(`${base}/api/sync/push`, {
+        method: "POST",
+        headers: {
+          "X-Filename": encodeURIComponent("VIVO_REAL_PHOTO_2026.JPG"),
+          "X-Album-Name": encodeURIComponent("相机胶卷")
+        },
+        body: realPhonePayload
+      });
+      const purgeRes = await (await fetch(`${base}/api/vault/purge-demos`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({})
+      })).json();
+      assert.equal(purgeRes.ok, true);
+      assert.equal(purgeRes.purgedCount >= 7, true);
+      assert.equal(purgeRes.remainingCount, 1, "Real >16KB phone photo must remain untouched after demo purge");
     } finally {
       await new Promise((resolve) => srv.close(resolve));
     }
