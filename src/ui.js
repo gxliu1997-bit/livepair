@@ -560,8 +560,9 @@ export const DESKTOP_HTML = String.raw`<!DOCTYPE html>
   <div class="sys-strip">
     <div id="diskStatusRow" class="disk-pills"></div>
     <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
-      <button class="btn btn-sm" onclick="purgeDemoSamples()" title="清除内置 1x1 像素演示样图，只保留你和家人手机上传的真实照片与视频">🧹 一键清理内置测试样图（保留真机照片）</button>
-      <div id="aiEnginePill" class="disk-chip good">⚡ 本地离线 EXIF+GPS+连拍选优+语义检索引擎已就绪</div>
+      <button class="btn btn-sm btn-brand" id="reindexBtn" onclick="runVaultReindex()" title="无需手机重传！直接重新扫描已入库照片的二进制 GPS 坐标并刷新全国 300+ 地市景区与多日行程相册">🗺️ 重刷全库 GPS 足迹与行程</button>
+      <button class="btn btn-sm" onclick="purgeDemoSamples()" title="清除内置 1x1 像素演示样图，只保留你和家人手机上传的真实照片与视频">🧹 清理内置测试样图</button>
+      <div id="aiEnginePill" class="disk-chip good">⚡ 本地离线 300+ 地市景区 GPS + 连续行程 + 连拍选优引擎已就绪</div>
     </div>
   </div>
 
@@ -726,12 +727,14 @@ export const DESKTOP_HTML = String.raw`<!DOCTYPE html>
           <div class="pill-row" style="margin-top:9px;align-items:center;">
             <span style="font-size:11.5px;color:var(--muted);">⚡ 一键试搜：</span>
             <button class="pill" onclick="quickQuery('')">全部原片</button>
-            <button class="pill" onclick="quickQuery('vivo')">📱 vivo 真机原片</button>
+            <button class="pill" onclick="quickQuery('单反')">📷 Canon 单反原片</button>
+            <button class="pill" onclick="quickQuery('川西')">🏔️ 川西足迹</button>
+            <button class="pill" onclick="quickQuery('海岛')">🏝️ 海岛度假</button>
+            <button class="pill" onclick="quickQuery('福建')">🌊 福建厦门/东山岛</button>
+            <button class="pill" onclick="quickQuery('贵州')">🏞️ 贵州山水</button>
+            <button class="pill" onclick="quickQuery('泰国')">🐘 泰国曼谷/普吉</button>
             <button class="pill" onclick="quickQuery('精选 -截图')">⭐ 精选 (排除截图)</button>
-            <button class="pill" onclick="quickQuery('2025 东京')">📍 2025 东京</button>
-            <button class="pill" onclick="quickQuery('实况')">◉ 实况与动态</button>
             <button class="pill" onclick="quickQuery('证件')">🪪 证件票据</button>
-            <button class="pill" onclick="quickQuery('截图')">🧹 手机截图</button>
           </div>
         </div>
 
@@ -740,8 +743,16 @@ export const DESKTOP_HTML = String.raw`<!DOCTYPE html>
           <div id="smartAlbumPills" class="pill-row"></div>
         </div>
         <div id="eventFacetRow" class="facet-row" style="display:none;">
-          <div class="facet-lbl">✈️ 旅行事件</div>
+          <div class="facet-lbl">✈️ 旅行行程</div>
           <div id="eventPills" class="pill-row"></div>
+        </div>
+        <div id="cityFacetRow" class="facet-row" style="display:none;">
+          <div class="facet-lbl">📍 足迹地标</div>
+          <div id="cityPills" class="pill-row"></div>
+        </div>
+        <div id="gearFacetRow" class="facet-row" style="display:none;">
+          <div class="facet-lbl">📷 拍摄器材</div>
+          <div id="gearPills" class="pill-row"></div>
         </div>
         <div class="facet-row">
           <div class="facet-lbl">🗂️ 手机相册</div>
@@ -944,6 +955,8 @@ export const DESKTOP_HTML = String.raw`<!DOCTYPE html>
       filterAlbum: "all",
       filterCat: "all",
       filterEvent: "all",
+      filterCity: "all",
+      filterGear: "all",
       cleanMode: false,
       onlyQuarantined: false,
       selectMode: false,
@@ -1084,6 +1097,27 @@ export const DESKTOP_HTML = String.raw`<!DOCTYPE html>
       document.getElementById("mobileVaultLabel").textContent = newVault;
       checkSelectedVaultDisk();
       toast("已切换全量归档库目录至 " + newVault);
+    }
+
+    async function runVaultReindex() {
+      var btn = document.getElementById("reindexBtn");
+      btn.disabled = true;
+      toast("🗺️ 正在扫描全库原片二进制 EXIF GPS 并重刷 300+ 城市景区与连续行程...");
+      try {
+        var res = await api("/api/vault/reindex", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ vaultDir: document.getElementById("vaultInput").value })
+        });
+        toast("🎉 足迹重刷完成！新解锁 GPS 照片 " + res.gpsUnlocked + " 张，覆盖 " + res.citiesCount + " 个城市地标、" + res.tripsCount + " 段行程相册！");
+        if (document.getElementById("pane-gallery").classList.contains("active")) {
+          loadGallery();
+        }
+      } catch (e) {
+        toast("重刷失败: " + e.message);
+      } finally {
+        btn.disabled = false;
+      }
     }
 
     async function purgeDemoSamples() {
@@ -1655,6 +1689,8 @@ export const DESKTOP_HTML = String.raw`<!DOCTYPE html>
       STATE.filterAlbum = "all";
       STATE.filterCat = "all";
       STATE.filterEvent = "all";
+      STATE.filterCity = "all";
+      STATE.filterGear = "all";
       STATE.onlyQuarantined = false;
       if (q === "截图") {
         STATE.cleanMode = false;
@@ -1681,6 +1717,8 @@ export const DESKTOP_HTML = String.raw`<!DOCTYPE html>
         if (kind === "album") STATE.filterAlbum = val;
         if (kind === "cat") STATE.filterCat = val;
         if (kind === "event") STATE.filterEvent = val;
+        if (kind === "city") STATE.filterCity = val;
+        if (kind === "gear") STATE.filterGear = val;
       }
       loadGallery();
     }
@@ -1695,6 +1733,8 @@ export const DESKTOP_HTML = String.raw`<!DOCTYPE html>
         + "&album=" + encodeURIComponent(STATE.filterAlbum)
         + "&cat=" + encodeURIComponent(STATE.filterCat)
         + "&event=" + encodeURIComponent(STATE.filterEvent)
+        + "&city=" + encodeURIComponent(STATE.filterCity)
+        + "&gear=" + encodeURIComponent(STATE.filterGear)
         + "&clean=" + (STATE.cleanMode ? "1" : "0")
         + "&quarantined=" + (STATE.onlyQuarantined ? "1" : "0");
 
@@ -1744,14 +1784,44 @@ export const DESKTOP_HTML = String.raw`<!DOCTYPE html>
       var evRow = document.getElementById("eventFacetRow");
       if (evKeys.length) {
         evRow.style.display = "flex";
-        var evHtml = '<button class="pill ' + (STATE.filterEvent === "all" ? "active" : "") + '" onclick="setFacet(\'event\',\'all\')">全部事件</button>';
+        var evHtml = '<button class="pill ' + (STATE.filterEvent === "all" ? "active" : "") + '" onclick="setFacet(\'event\',\'all\')">全部行程</button>';
         for (var e = 0; e < evKeys.length; e++) {
           var ek = evKeys[e];
-          evHtml += '<button class="pill ' + (STATE.filterEvent === ek ? "active" : "") + '" data-ev="' + esc(ek) + '" onclick="setFacet(\'event\',this.getAttribute(\'data-ev\'))">📍 ' + esc(ek) + ' (' + f.eventAlbums[ek] + ')</button>';
+          evHtml += '<button class="pill ' + (STATE.filterEvent === ek ? "active" : "") + '" data-ev="' + esc(ek) + '" onclick="setFacet(\'event\',this.getAttribute(\'data-ev\'))">✈️ ' + esc(ek) + ' (' + f.eventAlbums[ek] + ')</button>';
         }
         document.getElementById("eventPills").innerHTML = evHtml;
       } else {
         evRow.style.display = "none";
+      }
+
+      var cityMap = f.cities || {};
+      var cityKeys = Object.keys(cityMap).sort(function(a, b) { return cityMap[b] - cityMap[a]; });
+      var cityRow = document.getElementById("cityFacetRow");
+      if (cityKeys.length) {
+        cityRow.style.display = "flex";
+        var cHtml = '<button class="pill ' + (STATE.filterCity === "all" ? "active" : "") + '" onclick="setFacet(\'city\',\'all\')">全部足迹 (' + cityKeys.length + '地)</button>';
+        for (var ci = 0; ci < cityKeys.length; ci++) {
+          var cname = cityKeys[ci];
+          cHtml += '<button class="pill ' + (STATE.filterCity === cname ? "active" : "") + '" data-city="' + esc(cname) + '" onclick="setFacet(\'city\',this.getAttribute(\'data-city\'))">📍 ' + esc(cname) + ' (' + cityMap[cname] + ')</button>';
+        }
+        document.getElementById("cityPills").innerHTML = cHtml;
+      } else {
+        cityRow.style.display = "none";
+      }
+
+      var gearMap = f.gears || {};
+      var gearKeys = Object.keys(gearMap).sort(function(a, b) { return gearMap[b] - gearMap[a]; });
+      var gearRow = document.getElementById("gearFacetRow");
+      if (gearKeys.length) {
+        gearRow.style.display = "flex";
+        var gHtml = '<button class="pill ' + (STATE.filterGear === "all" ? "active" : "") + '" onclick="setFacet(\'gear\',\'all\')">全部器材</button>';
+        for (var gi = 0; gi < gearKeys.length; gi++) {
+          var gname = gearKeys[gi];
+          gHtml += '<button class="pill ' + (STATE.filterGear === gname ? "active" : "") + '" data-gear="' + esc(gname) + '" onclick="setFacet(\'gear\',this.getAttribute(\'data-gear\'))">' + esc(gname) + ' (' + gearMap[gname] + ')</button>';
+        }
+        document.getElementById("gearPills").innerHTML = gHtml;
+      } else {
+        gearRow.style.display = "none";
       }
 
       var albKeys = Object.keys(f.albums || {});

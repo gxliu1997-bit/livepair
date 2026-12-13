@@ -71,55 +71,145 @@ function createHardlinkSafe(srcAbs, destAbs) {
 }
 
 /**
- * Builds zero-extra-space Windows NTFS Hardlink views for:
+ * Incrementally syncs zero-extra-space Windows NTFS Hardlink views for:
  * - Albums/<手机相册分组>/
  * - Categories/<AI智能分类>/
  * - Events/<旅行与事件成册>/
+ * Diff-based update avoids deleting/recreating unchanged links during large multi-thousand-photo uploads!
  */
 export function syncHardlinkViews(vaultDir, items) {
   const views = ["Albums", "Categories", "Events"];
-  for (const v of views) {
-    const dir = path.join(vaultDir, v);
-    if (fs.existsSync(dir)) {
-      fs.rmSync(dir, { recursive: true, force: true });
-    }
-  }
+  const desired = new Map(); // destAbsNormalized -> { srcAbs, destAbs }
+  const normKey = (p) => (process.platform === "win32" ? p.toLowerCase() : p);
+
+  const registerLink = (srcAbs, destAbs) => {
+    desired.set(normKey(destAbs), { srcAbs, destAbs });
+  };
 
   for (const it of items) {
     if (it.quarantined) continue;
     const primarySrc = path.join(vaultDir, it.primaryRelPath);
     if (!fs.existsSync(primarySrc)) continue;
     const compSrc = it.companionRelPath ? path.join(vaultDir, it.companionRelPath) : "";
-    const compExt = compSrc ? path.extname(compSrc) : "";
+    const hasComp = Boolean(compSrc && fs.existsSync(compSrc));
+    const compExt = hasComp ? path.extname(compSrc) : "";
     const baseTag = `${it.yearMonth}_${it.title}`;
 
     // 1. Phone / Source Album folder
-    if (it.album) {
-      const albumDir = path.join(vaultDir, "Albums", sanitizeFolderName(it.album));
-      createHardlinkSafe(primarySrc, path.join(albumDir, baseTag + it.ext));
-      if (compSrc && fs.existsSync(compSrc)) {
-        createHardlinkSafe(compSrc, path.join(albumDir, baseTag + compExt));
-      }
-    }
+    const albumName = it.album || "相机胶卷";
+    const albumDir = path.join(vaultDir, "Albums", sanitizeFolderName(albumName));
+    registerLink(primarySrc, path.join(albumDir, baseTag + it.ext));
+    if (hasComp) registerLink(compSrc, path.join(albumDir, baseTag + compExt));
 
     // 2. AI Category folder
     if (it.aiCategoryFolder) {
       const catDir = path.join(vaultDir, "Categories", sanitizeFolderName(it.aiCategoryFolder));
-      createHardlinkSafe(primarySrc, path.join(catDir, baseTag + it.ext));
-      if (compSrc && fs.existsSync(compSrc)) {
-        createHardlinkSafe(compSrc, path.join(catDir, baseTag + compExt));
-      }
+      registerLink(primarySrc, path.join(catDir, baseTag + it.ext));
+      if (hasComp) registerLink(compSrc, path.join(catDir, baseTag + compExt));
     }
 
     // 3. Spatiotemporal Event / Trip folder
     if (it.eventAlbum) {
       const evDir = path.join(vaultDir, "Events", sanitizeFolderName(it.eventAlbum));
-      createHardlinkSafe(primarySrc, path.join(evDir, baseTag + it.ext));
-      if (compSrc && fs.existsSync(compSrc)) {
-        createHardlinkSafe(compSrc, path.join(evDir, baseTag + compExt));
+      registerLink(primarySrc, path.join(evDir, baseTag + it.ext));
+      if (hasComp) registerLink(compSrc, path.join(evDir, baseTag + compExt));
+    }
+  }
+
+  // Prune stale hardlinks & empty folders
+  for (const v of views) {
+    const viewRoot = path.join(vaultDir, v);
+    if (!fs.existsSync(viewRoot)) continue;
+    let subDirs = [];
+    try {
+      subDirs = fs.readdirSync(viewRoot, { withFileTypes: true });
+    } catch {
+      continue;
+    }
+    for (const sub of subDirs) {
+      const subPath = path.join(viewRoot, sub.name);
+      if (!sub.isDirectory()) continue;
+      let files = [];
+      try {
+        files = fs.readdirSync(subPath, { withFileTypes: true });
+      } catch {
+        continue;
+      }
+      let remaining = 0;
+      for (const f of files) {
+        const fAbs = path.join(subPath, f.name);
+        if (f.isFile()) {
+          if (!desired.has(normKey(fAbs))) {
+            try { fs.unlinkSync(fAbs); } catch {}
+          } else {
+            remaining++;
+          }
+        }
+      }
+      if (remaining === 0) {
+        try { fs.rmdirSync(subPath); } catch {}
       }
     }
   }
+
+  // Create only missing hardlinks
+  for (const { srcAbs, destAbs } of desired.values()) {
+    if (!fs.existsSync(destAbs)) {
+      createHardlinkSafe(srcAbs, destAbs);
+    }
+  }
+}
+
+/**
+ * Re-scans binary EXIF/GPS on already-archived files in the vault without re-uploading from phone!
+ * Unlocks newly supported EXIF tags (e.g. vivo SRATIONAL Type-10 GPS) and refreshes all 300+ city/landmark & trip views.
+ */
+export function reindexVaultMetadata(vaultDir) {
+  const index = loadVaultIndex(vaultDir);
+  let gpsUnlocked = 0;
+
+  for (const it of index.items) {
+    if (!it.album) it.album = "相机胶卷";
+    const pAbs = path.join(vaultDir, it.primaryRelPath);
+    if (!fs.existsSync(pAbs)) continue;
+
+    if (!it.gps || !it.width) {
+      try {
+        const fresh = extractMediaMetadata(pAbs);
+        if (!it.gps && fresh.gps) {
+          it.gps = fresh.gps;
+          gpsUnlocked++;
+        }
+        if (!it.width && fresh.width) {
+          it.width = fresh.width;
+          it.height = fresh.height;
+        }
+        if (!it.make && fresh.make) it.make = fresh.make;
+        if (!it.model && fresh.model) it.model = fresh.model;
+      } catch {
+        // Ignore corrupt single file
+      }
+    }
+  }
+
+  index.items = rebuildVaultIntelligence(index.items);
+  syncHardlinkViews(vaultDir, index.items);
+  saveVaultIndex(vaultDir, index);
+
+  const cities = new Set();
+  const trips = new Set();
+  for (const it of index.items) {
+    if (!it.quarantined && it.locationCity) cities.add(it.locationCity);
+    if (!it.quarantined && it.eventAlbum) trips.add(it.eventAlbum);
+  }
+
+  return {
+    ok: true,
+    totalItems: index.items.length,
+    gpsUnlocked,
+    citiesCount: cities.size,
+    tripsCount: trips.size
+  };
 }
 
 function walkMediaFiles(rootDir) {

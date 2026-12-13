@@ -1,10 +1,14 @@
 import fs from "node:fs";
+import { resolveLocationDetails } from "./china-world-gazetteer.js";
 
 /**
- * LivePair Local AI Curation, Classification, Event Grouping & Semantic Search Engine.
- * - Layer 1 (0ms, 100% Offline): EXIF GPS reverse-city resolver, Burst/Similar shot folding + Best-Shot picker,
- *   Screenshot & clutter detector, Spatiotemporal Trip/Event auto-album builder, and bilingual NL semantic query engine.
- * - Layer 2 (Local NVIDIA GPU Ollama Vision / Optional BYOK Gemini Vision): Deep pixel scene tagging + in-image OCR.
+ * LivePair v3.5 Local AI Curation, Multi-Day Trip Clustering, DSLR GPS Interpolation & Semantic Search Engine.
+ * - 100% Offline Layer (0ms):
+ *   1) 300+ China Prefecture Cities + Iconic Scenic Landmarks + Global Destinations (city + province/country hierarchy)
+ *   2) Companion Photo GPS Interpolation (±3h window assigns Canon DSLR / WeChat travel photos to the active trip!)
+ *   3) Continuous Multi-Day Away-From-Home Trip Auto-Album Builder (merges cross-month & multi-stop journeys cleanly!)
+ *   4) Burst + Same-Second (1) Transcode Clone Folding (crowns true HEIC/RAW/High-Res original as ⭐ Best Shot)
+ *   5) Camera Gear Family Detection (Canon/Nikon/Sony DSLR vs iPhone vs vivo/Android)
  */
 
 export const AI_CATEGORIES = {
@@ -16,70 +20,8 @@ export const AI_CATEGORIES = {
   screenshots_clutter: { key: "screenshots_clutter", folder: "截图与待筛杂图", label: "🧹 截图与杂图", en: "Screenshots & Clutter" }
 };
 
-const CITY_GAZETTEER = [
-  { name: "深圳", en: "Shenzhen", lat: 22.5431, lng: 114.0579, rKm: 55 },
-  { name: "广州", en: "Guangzhou", lat: 23.1291, lng: 113.2644, rKm: 55 },
-  { name: "香港", en: "Hong Kong", lat: 22.3193, lng: 114.1694, rKm: 40 },
-  { name: "澳门", en: "Macau", lat: 22.1987, lng: 113.5439, rKm: 22 },
-  { name: "北京", en: "Beijing", lat: 39.9042, lng: 116.4074, rKm: 75 },
-  { name: "上海", en: "Shanghai", lat: 31.2304, lng: 121.4737, rKm: 65 },
-  { name: "杭州", en: "Hangzhou", lat: 30.2741, lng: 120.1551, rKm: 55 },
-  { name: "成都", en: "Chengdu", lat: 30.5728, lng: 104.0668, rKm: 60 },
-  { name: "重庆", en: "Chongqing", lat: 29.563, lng: 106.5516, rKm: 65 },
-  { name: "武汉", en: "Wuhan", lat: 30.5928, lng: 114.3055, rKm: 55 },
-  { name: "西安", en: "Xi'an", lat: 34.3416, lng: 108.9398, rKm: 55 },
-  { name: "南京", en: "Nanjing", lat: 32.0603, lng: 118.7969, rKm: 50 },
-  { name: "苏州", en: "Suzhou", lat: 31.2989, lng: 120.5853, rKm: 45 },
-  { name: "长沙", en: "Changsha", lat: 28.2282, lng: 112.9388, rKm: 50 },
-  { name: "厦门", en: "Xiamen", lat: 24.4798, lng: 118.0894, rKm: 40 },
-  { name: "三亚", en: "Sanya", lat: 18.2528, lng: 109.5119, rKm: 55 },
-  { name: "大理", en: "Dali", lat: 25.6065, lng: 100.2676, rKm: 55 },
-  { name: "丽江", en: "Lijiang", lat: 26.8721, lng: 100.2299, rKm: 55 },
-  { name: "青岛", en: "Qingdao", lat: 36.0671, lng: 120.3826, rKm: 55 },
-  { name: "拉萨", en: "Lhasa", lat: 29.6525, lng: 91.1721, rKm: 60 },
-  { name: "乌鲁木齐", en: "Urumqi", lat: 43.8256, lng: 87.6168, rKm: 65 },
-  { name: "台北", en: "Taipei", lat: 25.033, lng: 121.5654, rKm: 45 },
-  { name: "东京", en: "Tokyo", lat: 35.6762, lng: 139.6503, rKm: 65 },
-  { name: "大阪", en: "Osaka", lat: 34.6937, lng: 135.5023, rKm: 40 },
-  { name: "京都", en: "Kyoto", lat: 35.0116, lng: 135.7681, rKm: 35 },
-  { name: "冲绳", en: "Okinawa", lat: 26.2124, lng: 127.6809, rKm: 65 },
-  { name: "首尔", en: "Seoul", lat: 37.5665, lng: 126.978, rKm: 55 },
-  { name: "新加坡", en: "Singapore", lat: 1.3521, lng: 103.8198, rKm: 40 },
-  { name: "曼谷", en: "Bangkok", lat: 13.7563, lng: 100.5018, rKm: 55 },
-  { name: "普吉岛", en: "Phuket", lat: 7.8804, lng: 98.3923, rKm: 50 },
-  { name: "巴厘岛", en: "Bali", lat: -8.4095, lng: 115.1889, rKm: 70 },
-  { name: "吉隆坡", en: "Kuala Lumpur", lat: 3.139, lng: 101.6869, rKm: 50 },
-  { name: "悉尼", en: "Sydney", lat: -33.8688, lng: 151.2093, rKm: 60 },
-  { name: "伦敦", en: "London", lat: 51.5072, lng: -0.1276, rKm: 60 },
-  { name: "巴黎", en: "Paris", lat: 48.8566, lng: 2.3522, rKm: 55 },
-  { name: "纽约", en: "New York", lat: 40.7128, lng: -74.006, rKm: 65 },
-  { name: "旧金山", en: "San Francisco", lat: 37.7749, lng: -122.4194, rKm: 65 },
-  { name: "洛杉矶", en: "Los Angeles", lat: 34.0522, lng: -118.2437, rKm: 75 }
-];
-
-function haversineKm(lat1, lng1, lat2, lng2) {
-  const toRad = (d) => (d * Math.PI) / 180;
-  const dLat = toRad(lat2 - lat1);
-  const dLng = toRad(lng2 - lng1);
-  const a =
-    Math.sin(dLat / 2) ** 2 +
-    Math.cos(toRad(lat1)) * Math.cos(toRad(lat2)) * Math.sin(dLng / 2) ** 2;
-  return 6371 * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
-}
-
 export function resolveLocationCity(gps) {
-  if (!gps || typeof gps.lat !== "number" || typeof gps.lng !== "number") return "";
-  let best = null;
-  let bestDist = Infinity;
-  for (const c of CITY_GAZETTEER) {
-    const d = haversineKm(gps.lat, gps.lng, c.lat, c.lng);
-    if (d <= c.rKm && d < bestDist) {
-      best = c;
-      bestDist = d;
-    }
-  }
-  if (best) return best.name;
-  return `GPS(${gps.lat.toFixed(2)},${gps.lng.toFixed(2)})`;
+  return resolveLocationDetails(gps).city;
 }
 
 function getSeasonTag(monthNum) {
@@ -90,22 +32,72 @@ function getSeasonTag(monthNum) {
 }
 
 function getTimeOfDayTag(hour) {
-  if (hour === undefined || hour === null) return "";
+  if (hour === undefined || hour === null || Number.isNaN(hour)) return "";
   if (hour >= 5 && hour < 9) return "清晨";
   if (hour >= 9 && hour < 17) return "白天";
   if (hour >= 17 && hour < 20) return "傍晚";
   return "夜晚";
 }
 
+export function classifyDeviceGear(make, model) {
+  const combined = `${make || ""} ${model || ""}`.trim();
+  if (!combined) return { family: "", tags: [] };
+  if (/canon|nikon|sony|ilce|fujifilm|panasonic|lumix|leica|hasselblad|olympus|om-d|pentax|ricoh|eos/i.test(combined)) {
+    const brand = /canon|eos/i.test(combined) ? "Canon 佳能单反" : /nikon/i.test(combined) ? "Nikon 尼康相机" : /sony|ilce/i.test(combined) ? "Sony 索尼微单" : "专业相机";
+    return { family: brand, tags: ["单反相机", "专业相机", brand, model || make].filter(Boolean) };
+  }
+  if (/dji|hasselblad.*mavic|osmo/i.test(combined)) {
+    return { family: "DJI 无人机/云台", tags: ["无人机", "DJI", model || make].filter(Boolean) };
+  }
+  if (/apple|iphone|ipad/i.test(combined)) {
+    return { family: "iPhone", tags: ["iPhone", "苹果原片", model || "iPhone"].filter(Boolean) };
+  }
+  if (/vivo|v2405/i.test(combined)) {
+    return { family: "vivo", tags: ["Android", "vivo", model || "vivo"].filter(Boolean) };
+  }
+  if (/google|pixel/i.test(combined)) {
+    return { family: "Pixel", tags: ["Android", "Pixel", model || "Pixel"].filter(Boolean) };
+  }
+  if (/xiaomi|redmi/i.test(combined)) {
+    return { family: "小米", tags: ["Android", "小米", model || "小米"].filter(Boolean) };
+  }
+  if (/huawei|honor/i.test(combined)) {
+    return { family: "华为/荣耀", tags: ["Android", "华为", model || make].filter(Boolean) };
+  }
+  if (/oppo|oneplus|realme/i.test(combined)) {
+    return { family: "OPPO/一加", tags: ["Android", "OPPO", model || make].filter(Boolean) };
+  }
+  return { family: make || model, tags: ["Android", make || model].filter(Boolean) };
+}
+
+function normalizeCloneStem(title) {
+  return String(title || "")
+    .toLowerCase()
+    .replace(/\(\d+\)$/, "")
+    .replace(/_\d+$/, "")
+    .trim();
+}
+
 export function analyzeItemOffline(entry) {
-  const tags = new Set(Array.isArray(entry.aiTags) ? entry.aiTags : []);
+  // Rebuild clean deterministic tags while preserving any Vision AI custom tags
+  const preservedVisionTags = Array.isArray(entry.visionTags) ? entry.visionTags : [];
+  const tags = new Set(preservedVisionTags);
+
   const titleLow = String(entry.title || "").toLowerCase();
   const albumLow = String(entry.album || "").toLowerCase();
   const ext = String(entry.ext || "").toLowerCase();
 
-  // 1. Location & Time tags
-  const city = entry.locationCity || resolveLocationCity(entry.gps);
+  // 1. Always re-resolve GPS against latest 300+ city & scenic landmark gazetteer!
+  const loc = entry.gps ? resolveLocationDetails(entry.gps) : { city: "", region: "", aliases: "" };
+  const city = loc.city || "";
+  const region = loc.region || "";
   if (city) tags.add(city);
+  if (region && region !== city) tags.add(region);
+  if (loc.aliases) {
+    for (const al of loc.aliases.split(/\s+/)) {
+      if (al) tags.add(al);
+    }
+  }
 
   const monthNum = Number(String(entry.yearMonth || "").split("-")[1] || 1);
   tags.add(getSeasonTag(monthNum));
@@ -115,14 +107,9 @@ export function analyzeItemOffline(entry) {
     if (tod) tags.add(tod);
   }
 
-  // 2. Device & format tags
-  if (/apple|iphone|ipad/i.test(`${entry.make} ${entry.model}`)) {
-    tags.add("iPhone");
-    tags.add("苹果原片");
-  } else if (entry.make || entry.model) {
-    tags.add("Android");
-    tags.add(entry.make || entry.model);
-  }
+  // 2. Device gear & format tags
+  const gear = classifyDeviceGear(entry.make, entry.model);
+  for (const gt of gear.tags) tags.add(gt);
 
   if (entry.unitType === "live_photo") {
     tags.add("LivePhoto");
@@ -135,7 +122,8 @@ export function analyzeItemOffline(entry) {
     if (entry.totalBytes > 25 * 1024 * 1024) tags.add("高清长视频");
   }
 
-  if (ext === ".dng" || ext === ".cr3" || ext === ".nef" || ext === ".arw") {
+  const isRawOrHeic = ext === ".dng" || ext === ".cr2" || ext === ".cr3" || ext === ".nef" || ext === ".arw" || ext === ".heic" || ext === ".heif";
+  if (ext === ".dng" || ext === ".cr2" || ext === ".cr3" || ext === ".nef" || ext === ".arw") {
     tags.add("RAW原片");
   } else if (ext === ".heic" || ext === ".heif") {
     tags.add("HEIC无损");
@@ -147,35 +135,54 @@ export function analyzeItemOffline(entry) {
   }
   if (entry.album) tags.add(entry.album);
 
-  // 3. Detect Screenshots, Documents, or Clutter
+  // 3. Detect Screenshots, Documents/Certificates, Social-Saved Images, or Clutter
   const isNamedScreenshot =
     /screenshot|screen_shot|截屏|截图|^scr_/i.test(titleLow) ||
     /截图|screenshot/i.test(albumLow);
 
-  const ratio = entry.width > 0 && entry.height > 0
-    ? Math.max(entry.width, entry.height) / Math.min(entry.width, entry.height)
-    : 0;
-  const isScreenAspectPng = ext === ".png" && !entry.make && ratio >= 1.95 && ratio <= 2.35;
+  const ratio =
+    entry.width > 0 && entry.height > 0
+      ? Math.max(entry.width, entry.height) / Math.min(entry.width, entry.height)
+      : 0;
+  const isScreenAspectNoExif =
+    !entry.make &&
+    !entry.model &&
+    ratio >= 1.98 &&
+    ratio <= 2.38 &&
+    (ext === ".png" || (ext === ".jpg" && entry.totalBytes < 900 * 1024));
+
   const isTinySticker =
     entry.unitType === "photo" &&
     !entry.make &&
     !entry.gps &&
     entry.totalBytes > 0 &&
-    entry.totalBytes < 32 * 1024 &&
-    (entry.width === 0 || Math.max(entry.width, entry.height) <= 512) &&
+    entry.totalBytes < 35 * 1024 &&
+    (entry.width === 0 || Math.max(entry.width, entry.height) <= 540) &&
     !/mmexport|img_|pxl_|dsc/i.test(titleLow);
 
-  const isDocNamed = /身份证|护照|户口|保单|合同|发票|收据|病例|体检|营业执照|passport|invoice|receipt|idcard|doc_/i.test(
-    `${entry.title} ${entry.album} ${entry.ocrText || ""} ${entry.aiCaption || ""}`
-  );
+  const isDocNamed =
+    /身份证|护照|户口|保单|合同|发票|收据|病例|体检|营业执照|奖状|证书|证明|车票|机票|行程单|passport|invoice|receipt|idcard|cert_|_cert|certificate|doc_/i.test(
+      `${entry.title} ${entry.album} ${entry.ocrText || ""} ${entry.aiCaption || ""}`
+    );
 
-  // Preserve deep Vision AI category if already vision-classified as documents_receipts
+  // Detect social-app saved image (e.g. 1440x1080 stripped EXIF saved from WeChat/Xiaohongshu)
+  const isSocialSaved =
+    !entry.make &&
+    !entry.model &&
+    !isNamedScreenshot &&
+    !isTinySticker &&
+    entry.unitType === "photo" &&
+    (entry.dateSource === "filename_epoch" || ((entry.width === 1440 || entry.height === 1440 || entry.width === 1080) && entry.totalBytes < 1500 * 1024));
+  if (isSocialSaved) tags.add("社交保存");
+
+  const hasCloneParenSuffix = /\(\d+\)$/.test(String(entry.title || ""));
+
   let aiCategory = entry.aiVisionLockedCategory || "";
   if (!aiCategory) {
     if (isDocNamed) {
       aiCategory = "documents_receipts";
       tags.add("证件票据");
-    } else if (isNamedScreenshot || isScreenAspectPng || isTinySticker) {
+    } else if (isNamedScreenshot || isScreenAspectNoExif || isTinySticker) {
       aiCategory = "screenshots_clutter";
       tags.add(isTinySticker ? "表情小图" : "屏幕截图");
     } else if (entry.unitType === "video") {
@@ -184,22 +191,24 @@ export function analyzeItemOffline(entry) {
       aiCategory = city ? "travel_scenery" : "live_moments";
     } else if (city) {
       aiCategory = "travel_scenery";
-      tags.add("旅行足迹");
     } else {
       aiCategory = "people_family";
     }
   }
 
-  // 4. Compute Curation Quality Score (0..100)
+  // 4. Compute Curation Quality Score (0..99)
   let score = 62;
-  if (entry.make || entry.model) score += 12;
+  if (gear.tags.includes("单反相机")) score += 18;
+  else if (entry.make || entry.model) score += 12;
   if (entry.unitType === "live_photo" || entry.unitType === "motion_photo") score += 14;
+  if (isRawOrHeic) score += 5;
   if (entry.isFavorite) score += 15;
   if (city) score += 6;
   const mp = (Number(entry.width || 0) * Number(entry.height || 0)) / 1_000_000;
-  if (mp >= 10) score += 8;
-  else if (mp >= 2) score += 4;
-  if (entry.totalBytes >= 1.5 * 1024 * 1024) score += 5;
+  if (mp >= 12) score += 8;
+  else if (mp >= 3) score += 4;
+  if (entry.totalBytes >= 2 * 1024 * 1024) score += 5;
+  if (hasCloneParenSuffix && !entry.make) score -= 8; // Penalize stripped-EXIF (1) clone copies vs true originals
   if (aiCategory === "screenshots_clutter") score -= 35;
   score = Math.max(5, Math.min(99, Math.round(score)));
 
@@ -212,7 +221,10 @@ export function analyzeItemOffline(entry) {
 
   return {
     ...entry,
+    deviceFamily: gear.family || (isSocialSaved ? "社交/网络保存" : "其他来源"),
     locationCity: city,
+    locationRegion: region,
+    locationInferred: false,
     aiCategory,
     aiCategoryLabel: AI_CATEGORIES[aiCategory]?.label || "家庭原片",
     aiCategoryFolder: AI_CATEGORIES[aiCategory]?.folder || "家庭与日常原片",
@@ -222,18 +234,97 @@ export function analyzeItemOffline(entry) {
   };
 }
 
+function shortPlaceLabel(cityName) {
+  if (!cityName) return "";
+  // Turn "甘孜·塔公草原(墨石公园)" -> "塔公草原", "漳州·东山岛" -> "东山岛", "荔波·小七孔" -> "荔波小七孔"
+  let s = String(cityName).replace(/\([^)]*\)/g, "").trim();
+  if (s.includes("·")) {
+    const parts = s.split("·");
+    const prefix = parts[0];
+    const sub = parts[1];
+    if (["甘孜", "阿坝", "凉山", "黔南", "黔东南", "黔西南", "漳州", "龙岩", "宁德", "安顺", "北京", "天津", "重庆"].includes(prefix)) {
+      return sub;
+    }
+    return prefix + sub;
+  }
+  return s;
+}
+
 /**
  * Runs global multi-item intelligence across the whole vault:
- * 1) Burst photo detection (<= 4s same camera) -> picks ⭐ Best Shot & folds redundant burst shots
- * 2) Spatiotemporal Trip / Event Auto-Grouping (e.g. "2025-10 东京足迹")
+ * 1) Home-City identification (e.g. 成都) so daily home photos aren't misclassified as travel_scenery!
+ * 2) Companion Photo GPS Interpolation (±3h window assigns Canon DSLR / no-GPS travel photos to the active trip!)
+ * 3) Burst + Same-Second (1) Transcode Clone Folding (<= 4s same camera OR matching base stem)
+ * 4) Continuous Multi-Day Away-From-Home Trip Auto-Album Builder (merges cross-month & multi-city journeys!)
  */
 export function rebuildVaultIntelligence(rawItems) {
   const active = rawItems.map((it) => analyzeItemOffline(it));
-
-  // Sort chronologically ascending for burst & trip windowing
   const chron = [...active].sort((a, b) => a.timestampMs - b.timestampMs);
 
-  // 1. Burst clustering (photos within 4 seconds from same device/album)
+  // 1. Identify Home City (dominant city with >= 10 items and > 35% of GPS items when >= 2 cities exist)
+  const cityFreq = {};
+  let totalGpsItems = 0;
+  for (const it of chron) {
+    if (it.locationCity && !it.locationCity.startsWith("GPS(")) {
+      cityFreq[it.locationCity] = (cityFreq[it.locationCity] || 0) + 1;
+      totalGpsItems++;
+    }
+  }
+  const sortedCities = Object.entries(cityFreq).sort((a, b) => b[1] - a[1]);
+  const homeCity =
+    sortedCities.length >= 2 && sortedCities[0][1] >= 10 && sortedCities[0][1] / Math.max(1, totalGpsItems) >= 0.3
+      ? sortedCities[0][0]
+      : "";
+
+  // Reclassify home-city daily static photos as people_family (instead of travel_scenery) so "旅行与异地足迹" is 100% pure away-from-home travel!
+  if (homeCity) {
+    for (const it of chron) {
+      if (it.locationCity === homeCity && it.aiCategory === "travel_scenery" && !it.aiVisionLockedCategory) {
+        it.aiCategory = (it.unitType === "live_photo" || it.unitType === "motion_photo") ? "live_moments" : "people_family";
+        it.aiCategoryLabel = AI_CATEGORIES[it.aiCategory].label;
+        it.aiCategoryFolder = AI_CATEGORIES[it.aiCategory].folder;
+      }
+    }
+  }
+
+  // 2. Companion Photo GPS Interpolation (±3 hours) for DSLR / edited travel photos lacking GPS
+  const awayAnchors = chron.filter(
+    (it) => !it.quarantined && it.locationCity && it.locationCity !== homeCity && !it.locationCity.startsWith("GPS(")
+  );
+  if (awayAnchors.length > 0) {
+    let anchorPtr = 0;
+    const THREE_HOURS_MS = 3 * 3600 * 1000;
+    for (const it of chron) {
+      if (it.quarantined || it.locationCity || it.aiCategory === "screenshots_clutter" || it.aiCategory === "documents_receipts") {
+        continue;
+      }
+      while (anchorPtr + 1 < awayAnchors.length && awayAnchors[anchorPtr + 1].timestampMs <= it.timestampMs) {
+        anchorPtr++;
+      }
+      let nearest = awayAnchors[anchorPtr];
+      if (anchorPtr + 1 < awayAnchors.length) {
+        const nextA = awayAnchors[anchorPtr + 1];
+        if (Math.abs(nextA.timestampMs - it.timestampMs) < Math.abs(nearest.timestampMs - it.timestampMs)) {
+          nearest = nextA;
+        }
+      }
+      if (nearest && Math.abs(nearest.timestampMs - it.timestampMs) <= THREE_HOURS_MS) {
+        it.locationCity = nearest.locationCity;
+        it.locationRegion = nearest.locationRegion;
+        it.locationInferred = true;
+        if (!it.aiTags.includes(nearest.locationCity)) it.aiTags.push(nearest.locationCity);
+        if (nearest.locationRegion && !it.aiTags.includes(nearest.locationRegion)) it.aiTags.push(nearest.locationRegion);
+        if (!it.aiTags.includes("行程定位推断")) it.aiTags.push("行程定位推断");
+        if (it.aiCategory === "people_family" && !it.aiVisionLockedCategory) {
+          it.aiCategory = "travel_scenery";
+          it.aiCategoryLabel = AI_CATEGORIES.travel_scenery.label;
+          it.aiCategoryFolder = AI_CATEGORIES.travel_scenery.folder;
+        }
+      }
+    }
+  }
+
+  // 3. Burst & Same-Second (1) Transcode Clone Folding
   let burstSeq = 1;
   let i = 0;
   while (i < chron.length) {
@@ -245,13 +336,18 @@ export function rebuildVaultIntelligence(rawItems) {
       i++;
       continue;
     }
+    const startStem = normalizeCloneStem(start.title);
     const group = [start];
     let j = i + 1;
     while (j < chron.length) {
       const cand = chron[j];
+      if (cand.unitType === "video" || cand.aiCategory === "screenshots_clutter" || cand.quarantined) break;
       const dt = Math.abs(cand.timestampMs - chron[j - 1].timestampMs);
-      const sameCam = (cand.model || "") === (start.model || "") && cand.unitType !== "video";
-      if (dt <= 4000 && sameCam && cand.aiCategory !== "screenshots_clutter" && !cand.quarantined) {
+      const sameNonEmptyCam = Boolean(start.model && cand.model && cand.model === start.model);
+      const sameEmptyCam = !start.model && !cand.model;
+      const sameCloneStem = dt <= 2000 && normalizeCloneStem(cand.title) === startStem;
+
+      if ((dt <= 4000 && (sameNonEmptyCam || sameEmptyCam)) || sameCloneStem) {
         group.push(cand);
         j++;
       } else {
@@ -261,7 +357,6 @@ export function rebuildVaultIntelligence(rawItems) {
 
     if (group.length >= 2) {
       const gid = `burst_${start.yearMonth}_${burstSeq++}`;
-      // Pick highest qualityScore (tie-break by byte size = sharpest JPEG/HEIC detail!)
       let bestItem = group[0];
       for (const g of group) {
         if (
@@ -291,37 +386,73 @@ export function rebuildVaultIntelligence(rawItems) {
     i = j;
   }
 
-  // 2. Spatiotemporal Trip / Event auto-album clustering
-  // Determine "Home City" (most frequent city across vault) if multiple cities exist
-  const cityFreq = {};
-  for (const it of chron) {
-    if (it.locationCity && !it.locationCity.startsWith("GPS(")) {
-      cityFreq[it.locationCity] = (cityFreq[it.locationCity] || 0) + 1;
-    }
-  }
-  const sortedCities = Object.entries(cityFreq).sort((a, b) => b[1] - a[1]);
-  const homeCity = sortedCities.length >= 2 && sortedCities[0][1] >= 5 ? sortedCities[0][0] : "";
+  // 4. Continuous Multi-Day Away-From-Home Trip Clustering (gap <= 72h merges cross-city & cross-month trips!)
+  for (const it of chron) it.eventAlbum = "";
 
-  for (const it of chron) {
-    if (it.quarantined || it.aiCategory === "screenshots_clutter") {
-      it.eventAlbum = "";
-      continue;
+  const awayItems = chron.filter(
+    (it) => !it.quarantined && it.aiCategory !== "screenshots_clutter" && it.locationCity && it.locationCity !== homeCity
+  );
+
+  const TRIP_GAP_MS = 72 * 3600 * 1000;
+  let tIdx = 0;
+  while (tIdx < awayItems.length) {
+    const trip = [awayItems[tIdx]];
+    let nextIdx = tIdx + 1;
+    while (nextIdx < awayItems.length && awayItems[nextIdx].timestampMs - awayItems[nextIdx - 1].timestampMs <= TRIP_GAP_MS) {
+      trip.push(awayItems[nextIdx]);
+      nextIdx++;
     }
-    if (it.locationCity && it.locationCity !== homeCity) {
-      it.eventAlbum = `${it.yearMonth} ${it.locationCity}足迹`;
-      if (!it.aiTags.includes(it.eventAlbum)) it.aiTags.push(it.eventAlbum);
-    } else if (it.isoDate.endsWith("-05-20") || it.isoDate.endsWith("-02-14")) {
+
+    const startYm = trip[0].yearMonth;
+    const placeCounts = {};
+    const regionCounts = {};
+    for (const item of trip) {
+      placeCounts[item.locationCity] = (placeCounts[item.locationCity] || 0) + 1;
+      if (item.locationRegion) {
+        regionCounts[item.locationRegion] = (regionCounts[item.locationRegion] || 0) + 1;
+      }
+    }
+
+    const distinctCities = Object.entries(placeCounts)
+      .sort((a, b) => b[1] - a[1])
+      .map((e) => e[0]);
+    const distinctRegions = Object.entries(regionCounts)
+      .sort((a, b) => b[1] - a[1])
+      .map((e) => e[0]);
+
+    let tripName = "";
+    if (distinctCities.length === 1) {
+      tripName = `${startYm} ${distinctCities[0]}足迹`;
+    } else {
+      const topStops = Array.from(new Set(distinctCities.map(shortPlaceLabel))).slice(0, 3);
+      if (distinctRegions.length === 1 && distinctRegions[0] && !topStops.includes(distinctRegions[0])) {
+        tripName = `${startYm} ${distinctRegions[0]}(${topStops.join("·")})之旅`;
+      } else {
+        tripName = `${startYm} ${topStops.join("·")}之旅`;
+      }
+    }
+
+    for (const item of trip) {
+      item.eventAlbum = tripName;
+      if (!item.aiTags.includes(tripName)) item.aiTags.push(tripName);
+      if (!item.aiTags.includes("旅行足迹")) item.aiTags.push("旅行足迹");
+    }
+
+    tIdx = nextIdx;
+  }
+
+  // Fallback holiday / anniversary albums for home-city or non-GPS items
+  for (const it of chron) {
+    if (it.quarantined || it.aiCategory === "screenshots_clutter" || it.eventAlbum) continue;
+    if (it.isoDate.endsWith("-05-20") || it.isoDate.endsWith("-02-14")) {
       it.eventAlbum = `${it.year} 纪念日精选`;
     } else if (it.isoDate.slice(5, 10) >= "10-01" && it.isoDate.slice(5, 10) <= "10-07") {
-      it.eventAlbum = `${it.year} 国庆假期`;
+      it.eventAlbum = `${it.year} 国庆日常`;
     } else if (it.isoDate.slice(5, 10) >= "01-01" && it.isoDate.slice(5, 10) <= "01-03") {
       it.eventAlbum = `${it.year} 元旦跨年`;
-    } else {
-      it.eventAlbum = "";
     }
   }
 
-  // Return sorted newest-first
   return chron.sort((a, b) => b.timestampMs - a.timestampMs);
 }
 
@@ -331,10 +462,13 @@ const QUERY_SYNONYMS = {
   动态: ["motion_photo", "live_photo", "动态照片"],
   视频: ["video", "videos_4k", "视频"],
   录像: ["video", "videos_4k"],
+  单反: ["单反相机", "专业相机", "canon", "nikon", "sony", "eos"],
+  佳能: ["canon", "eos", "佳能"],
+  相机: ["单反相机", "专业相机", "canon"],
   老婆: ["iphone", "apple", "苹果原片"],
   苹果: ["iphone", "apple", "heic"],
-  老公: ["android", "google", "pixel", "xiaomi", "huawei", "samsung"],
-  安卓: ["android", "motion_photo"],
+  老公: ["android", "vivo", "google", "pixel", "xiaomi", "huawei"],
+  安卓: ["android", "vivo", "motion_photo"],
   精选: ["featured", "连拍最佳", "收藏"],
   最佳: ["featured", "连拍最佳"],
   收藏: ["收藏", "favorite"],
@@ -345,15 +479,15 @@ const QUERY_SYNONYMS = {
   证件: ["documents_receipts", "证件票据"],
   票据: ["documents_receipts", "证件票据"],
   发票: ["documents_receipts", "发票"],
-  旅行: ["travel_scenery", "旅行足迹", "足迹"],
-  旅游: ["travel_scenery", "旅行足迹", "足迹"],
-  微信: ["微信相册", "filename_epoch", "mmexport"]
+  旅行: ["travel_scenery", "旅行足迹", "之旅", "足迹"],
+  旅游: ["travel_scenery", "旅行足迹", "之旅", "足迹"],
+  川西: ["川西", "甘孜", "阿坝", "康定", "塔公", "四姑娘山", "新都桥", "丹巴", "色达", "九鼎山"],
+  海岛: ["东山岛", "普吉岛", "皮皮岛", "三亚", "陵水", "平潭岛", "巴厘岛", "冲绳"],
+  长城: ["慕田峪", "八达岭", "长城"],
+  土楼: ["南靖土楼", "永定土楼", "土楼"],
+  微信: ["微信相册", "filename_epoch", "mmexport", "社交保存"]
 };
 
-/**
- * Natural-language multi-keyword & negation query engine.
- * Supports queries like: "2025 实况 -截图", "东京", "老婆 精选", "证件", "微信 2023"
- */
 export function queryVaultItems(items, options = {}) {
   const qRaw = String(options.query || "").trim();
   const year = options.year || "all";
@@ -361,6 +495,8 @@ export function queryVaultItems(items, options = {}) {
   const album = options.album || "all";
   const aiCategory = options.aiCategory || "all";
   const eventAlbum = options.eventAlbum || "all";
+  const city = options.city || "all";
+  const gear = options.gear || "all";
   const hideClutterAndBurst = Boolean(options.hideClutterAndBurst);
   const onlyQuarantined = Boolean(options.onlyQuarantined);
 
@@ -384,6 +520,8 @@ export function queryVaultItems(items, options = {}) {
     if (album !== "all" && (it.album || "相机胶卷") !== album) return false;
     if (aiCategory !== "all" && it.aiCategory !== aiCategory) return false;
     if (eventAlbum !== "all" && it.eventAlbum !== eventAlbum) return false;
+    if (city !== "all" && it.locationCity !== city) return false;
+    if (gear !== "all" && (it.deviceFamily || "其他来源") !== gear) return false;
 
     if (!tokens.length) return true;
 
@@ -397,6 +535,8 @@ export function queryVaultItems(items, options = {}) {
       it.album,
       it.eventAlbum,
       it.locationCity,
+      it.locationRegion || "",
+      it.deviceFamily || "",
       it.make,
       it.model,
       it.unitType,
@@ -425,9 +565,6 @@ export function queryVaultItems(items, options = {}) {
   });
 }
 
-/**
- * Probes local NVIDIA GPU Ollama daemon (http://127.0.0.1:11434) for vision models.
- */
 export async function detectLocalOllamaVision() {
   try {
     const ctrl = new AbortController();
@@ -445,11 +582,6 @@ export async function detectLocalOllamaVision() {
   }
 }
 
-/**
- * Runs deep multimodal Vision + OCR on a JPG/PNG/WEBP file via either:
- * 1) Local NVIDIA GPU Ollama Vision model (100% offline, 0 cost), OR
- * 2) User-supplied Google Gemini API key.
- */
 export async function runVisionDeepTagging(absImagePath, config = {}) {
   const b64 = fs.readFileSync(absImagePath).toString("base64");
   const prompt =

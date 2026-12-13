@@ -8,6 +8,115 @@ import { scanAndPlan, executeArchive, loadVaultIndex } from "../src/archiver.js"
 import { generateQrSvg } from "../src/qrcode.js";
 import { DESKTOP_HTML, MOBILE_UPLOAD_HTML } from "../src/ui.js";
 import { createLivePairServer } from "../src/server.js";
+import { resolveLocationDetails } from "../src/china-world-gazetteer.js";
+import { rebuildVaultIntelligence } from "../src/ai-engine.js";
+
+test("Gazetteer & AI Trip Intelligence: 300+ landmarks, multi-day cross-month trips, DSLR ±3h GPS interpolation & (1) clone folding", () => {
+  // 1. Scenic landmarks resolve with province/country hierarchy
+  assert.equal(resolveLocationDetails({ lat: 23.6946, lng: 117.473 }).city, "漳州·东山岛");
+  assert.equal(resolveLocationDetails({ lat: 23.6946, lng: 117.473 }).region, "福建");
+  assert.equal(resolveLocationDetails({ lat: 25.2846, lng: 107.7473 }).city, "荔波·小七孔");
+  assert.equal(resolveLocationDetails({ lat: 30.33, lng: 101.46 }).city, "甘孜·塔公草原(墨石公园)");
+  assert.equal(resolveLocationDetails({ lat: 40.387, lng: 116.666 }).city, "北京·慕田峪长城(怀柔)");
+
+  // 2. Multi-day cross-month trip + Canon DSLR companion GPS interpolation + (1) clone folding
+  const items = [];
+  // 12 Home-city Chengdu photos
+  for (let k = 0; k < 12; k++) {
+    items.push({
+      id: `home_${k}`,
+      unitType: "photo",
+      title: `IMG_HOME_${k}`,
+      ext: ".jpg",
+      year: "2025",
+      yearMonth: "2025-01",
+      isoDate: "2025-01-10",
+      displayTime: "2025-01-10 12:00:00",
+      timestampMs: 1736481600000 + k * 600000,
+      make: "vivo",
+      model: "vivo X200 Pro",
+      gps: { lat: 30.54, lng: 104.08 },
+      totalBytes: 3500000
+    });
+  }
+  // Multi-day Guizhou trip crossing Jan 31 -> Feb 1, plus a Canon 5D4 no-GPS photo 20 mins later, plus a stripped (1) clone!
+  const tJan31 = new Date(2025, 0, 31, 14, 0, 0).getTime();
+  const tFeb01 = new Date(2025, 1, 1, 11, 0, 0).getTime();
+  items.push(
+    {
+      id: "gz_1",
+      unitType: "photo",
+      title: "IMG_6354",
+      ext: ".heic",
+      year: "2025",
+      yearMonth: "2025-01",
+      isoDate: "2025-01-31",
+      displayTime: "2025-01-31 14:00:00",
+      timestampMs: tJan31,
+      make: "Apple",
+      model: "iPhone 15 Pro",
+      gps: { lat: 25.9403, lng: 105.6725 }, // 黄果树瀑布
+      totalBytes: 2400000
+    },
+    {
+      id: "gz_1_clone",
+      unitType: "photo",
+      title: "IMG_6354(1)",
+      ext: ".jpg",
+      year: "2025",
+      yearMonth: "2025-01",
+      isoDate: "2025-01-31",
+      displayTime: "2025-01-31 14:00:00",
+      timestampMs: tJan31,
+      make: "",
+      model: "",
+      gps: null,
+      totalBytes: 280000
+    },
+    {
+      id: "gz_dslr",
+      unitType: "photo",
+      title: "IMG_8899",
+      ext: ".jpg",
+      year: "2025",
+      yearMonth: "2025-02",
+      isoDate: "2025-02-01",
+      displayTime: "2025-02-01 11:20:00",
+      timestampMs: tFeb01 + 20 * 60000,
+      make: "Canon",
+      model: "Canon EOS 5D Mark IV",
+      gps: null, // DSLR lacks GPS -> should interpolate from 荔波·小七孔!
+      totalBytes: 9200000
+    },
+    {
+      id: "gz_2",
+      unitType: "photo",
+      title: "IMG_6369",
+      ext: ".heic",
+      year: "2025",
+      yearMonth: "2025-02",
+      isoDate: "2025-02-01",
+      displayTime: "2025-02-01 11:00:00",
+      timestampMs: tFeb01,
+      make: "Apple",
+      model: "iPhone 15 Pro",
+      gps: { lat: 25.2656, lng: 107.6823 }, // 荔波·小七孔
+      totalBytes: 2600000
+    }
+  );
+
+  const enriched = rebuildVaultIntelligence(items);
+  const dslr = enriched.find((i) => i.id === "gz_dslr");
+  assert.equal(dslr.deviceFamily, "Canon 佳能单反");
+  assert.equal(dslr.locationCity, "荔波·小七孔", "Canon DSLR photo within ±3h must inherit companion trip GPS city");
+  assert.equal(dslr.locationInferred, true);
+  assert.equal(dslr.eventAlbum.includes("贵州(") && dslr.eventAlbum.endsWith(")之旅"), true);
+
+  const origHeic = enriched.find((i) => i.id === "gz_1");
+  const strippedClone = enriched.find((i) => i.id === "gz_1_clone");
+  assert.equal(origHeic.isBurstBest, true, "True HEIC original must beat stripped (1).jpg clone");
+  assert.equal(strippedClone.curationStatus, "burst_extra", "Stripped (1).jpg clone must fold into burst_extra");
+});
 
 test("UI embedded client scripts have valid JavaScript syntax", () => {
   for (const [name, html] of [["DESKTOP_HTML", DESKTOP_HTML], ["MOBILE_UPLOAD_HTML", MOBILE_UPLOAD_HTML]]) {

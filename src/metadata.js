@@ -89,11 +89,13 @@ export function parseExifDateString(raw, source = "exif") {
 export function parseFilenameDate(filename) {
   const base = path.basename(filename, path.extname(filename));
 
-  // 1. WeChat / Android 13-digit millisecond epoch: mmexport1716186730000, wx_camera_1716186730000
-  const mEpochMs = base.match(/(?:mmexport|wx_camera_|microMsg\.|export|IMG_)(\d{13})(?!\d)/i) || base.match(/^(\d{13})$/);
+  // 1. WeChat / Android 13-digit millisecond epoch: mmexport1716186730000, wx_camera_1716186730000, 1716186730000_cert.png
+  const mEpochMs =
+    base.match(/(?:mmexport|wx_camera_|microMsg\.|export|IMG_)(\d{13})(?!\d)/i) ||
+    base.match(/^(\d{13})(?:$|[\-_a-zA-Z])/);
   if (mEpochMs) {
     const ms = Number(mEpochMs[1]);
-    if (ms >= 946684800000 && ms <= 4102444800000) {
+    if (ms >= 946684800000 && ms <= 2147483647000) {
       return formatDateParts(new Date(ms), "filename_epoch");
     }
   }
@@ -133,6 +135,7 @@ export function parseTiffBuffer(buf, tiffStart) {
 
   const u16 = (off) => (off + 2 <= buf.length ? (le ? buf.readUInt16LE(off) : buf.readUInt16BE(off)) : 0);
   const u32 = (off) => (off + 4 <= buf.length ? (le ? buf.readUInt32LE(off) : buf.readUInt32BE(off)) : 0);
+  const i32 = (off) => (off + 4 <= buf.length ? (le ? buf.readInt32LE(off) : buf.readInt32BE(off)) : 0);
 
   if (u16(tiffStart + 2) !== 0x002a) return {};
   const ifd0Rel = u32(tiffStart + 4);
@@ -146,16 +149,16 @@ export function parseTiffBuffer(buf, tiffStart) {
     return buf.toString("utf8", strPos, strPos + count).replace(/\0/g, "").trim();
   };
 
-  const readGpsCoord = (count, valOffsetFieldPos) => {
+  const readGpsCoord = (count, valOffsetFieldPos, tagType = 5) => {
     if (count !== 3) return null;
     const pos = tiffStart + u32(valOffsetFieldPos);
     if (pos < 0 || pos + 24 > buf.length) return null;
     const vals = [];
     for (let i = 0; i < 3; i++) {
-      const num = u32(pos + i * 8);
-      const den = u32(pos + i * 8 + 4);
+      const num = tagType === 10 ? i32(pos + i * 8) : u32(pos + i * 8);
+      const den = tagType === 10 ? i32(pos + i * 8 + 4) : u32(pos + i * 8 + 4);
       if (den === 0) return null;
-      vals.push(num / den);
+      vals.push(Math.abs(num / den));
     }
     return vals[0] + vals[1] / 60 + vals[2] / 3600;
   };
@@ -179,9 +182,9 @@ export function parseTiffBuffer(buf, tiffStart) {
       const valFieldPos = entryPos + 8;
 
       if (tag === 0x0001 && type === 2) latRef = readAscii(numValues, valFieldPos).toUpperCase() || "N";
-      else if (tag === 0x0002 && type === 5) latVal = readGpsCoord(numValues, valFieldPos);
+      else if (tag === 0x0002 && (type === 5 || type === 10)) latVal = readGpsCoord(numValues, valFieldPos, type);
       else if (tag === 0x0003 && type === 2) lngRef = readAscii(numValues, valFieldPos).toUpperCase() || "E";
-      else if (tag === 0x0004 && type === 5) lngVal = readGpsCoord(numValues, valFieldPos);
+      else if (tag === 0x0004 && (type === 5 || type === 10)) lngVal = readGpsCoord(numValues, valFieldPos, type);
     }
 
     if (latVal !== null && lngVal !== null) {

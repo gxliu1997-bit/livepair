@@ -10,6 +10,7 @@ import {
   loadVaultIndex,
   saveVaultIndex,
   syncHardlinkViews,
+  reindexVaultMetadata,
   getVaultFileSignatures
 } from "./archiver.js";
 import {
@@ -167,6 +168,8 @@ function computeVaultFacets(items, smartAlbums = []) {
   const albums = {};
   const aiCategories = {};
   const eventAlbums = {};
+  const cities = {};
+  const gears = {};
   let clutterAndBurstCount = 0;
   let featuredCount = 0;
 
@@ -176,6 +179,8 @@ function computeVaultFacets(items, smartAlbums = []) {
     albums[alb] = (albums[alb] || 0) + 1;
     if (it.aiCategory) aiCategories[it.aiCategory] = (aiCategories[it.aiCategory] || 0) + 1;
     if (it.eventAlbum) eventAlbums[it.eventAlbum] = (eventAlbums[it.eventAlbum] || 0) + 1;
+    if (it.locationCity) cities[it.locationCity] = (cities[it.locationCity] || 0) + 1;
+    if (it.deviceFamily) gears[it.deviceFamily] = (gears[it.deviceFamily] || 0) + 1;
     if (it.curationStatus === "clutter" || it.curationStatus === "burst_extra") clutterAndBurstCount++;
     if (it.curationStatus === "featured") featuredCount++;
   }
@@ -190,6 +195,8 @@ function computeVaultFacets(items, smartAlbums = []) {
     aiCategories,
     aiCategoryMeta: AI_CATEGORIES,
     eventAlbums,
+    cities,
+    gears,
     smartAlbums
   };
 }
@@ -432,6 +439,16 @@ export function createLivePairServer(options = {}) {
         return;
       }
 
+      // Re-index existing vault binary EXIF/GPS & refresh 300+ city/landmark + multi-day trip albums without re-uploading!
+      if (pathname === "/api/vault/reindex" && method === "POST") {
+        const body = await readJsonBody(req);
+        const vault = path.resolve(String(body.vaultDir || activeVaultDir));
+        activeVaultDir = vault;
+        const stats = reindexVaultMetadata(vault);
+        sendJson(res, stats);
+        return;
+      }
+
       // Purge synthetic demo test fixtures (< 4KB 1x1 test files) while keeping 100% of real phone photos/videos
       if (pathname === "/api/vault/purge-demos" && method === "POST") {
         const body = await readJsonBody(req);
@@ -520,6 +537,8 @@ export function createLivePairServer(options = {}) {
           album: url.searchParams.get("album") || "all",
           aiCategory: url.searchParams.get("cat") || "all",
           eventAlbum: url.searchParams.get("event") || "all",
+          city: url.searchParams.get("city") || "all",
+          gear: url.searchParams.get("gear") || "all",
           hideClutterAndBurst: url.searchParams.get("clean") === "1",
           onlyQuarantined: url.searchParams.get("quarantined") === "1"
         });
