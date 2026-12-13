@@ -218,7 +218,7 @@ export function createLivePairServer(options = {}) {
         return;
       }
 
-      if (pathname === "/download/LivePair.apk" && method === "GET") {
+      if (pathname === "/download/LivePair.apk" && (method === "GET" || method === "HEAD")) {
         const apkFile = path.join(PROJECT_ROOT, "dist", "LivePair.apk");
         if (!fs.existsSync(apkFile)) {
           sendJson(res, { ok: false, error: "LivePair.apk 尚未生成，请运行 android-app/build-apk.ps1" }, 404);
@@ -231,7 +231,11 @@ export function createLivePairServer(options = {}) {
           "Content-Length": st.size,
           "Cache-Control": "no-store"
         });
-        fs.createReadStream(apkFile).pipe(res);
+        if (method === "HEAD") {
+          res.end();
+        } else {
+          fs.createReadStream(apkFile).pipe(res);
+        }
         return;
       }
 
