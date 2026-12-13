@@ -226,8 +226,16 @@ function walkMediaFiles(rootDir) {
     }
     for (const ent of entries) {
       if (ent.name.startsWith(".")) continue;
-      // Avoid re-scanning LivePair's own hardlink directories if someone points source at vault
-      if (cur === rootDir && (ent.name === "Albums" || ent.name === "Categories" || ent.name === "Events")) {
+      // Avoid re-scanning LivePair's own hardlink/output directories if someone points source at vault
+      if (
+        cur === rootDir &&
+        (ent.name === "Albums" ||
+          ent.name === "Categories" ||
+          ent.name === "Events" ||
+          ent.name === "MedicalRecords" ||
+          ent.name === "AI_Movies" ||
+          ent.name === "Exports")
+      ) {
         continue;
       }
       const full = path.join(cur, ent.name);

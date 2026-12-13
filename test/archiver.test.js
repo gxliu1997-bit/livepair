@@ -7,6 +7,9 @@ import { createSampleFamilyInbox, buildJpegWithExifAndXmp } from "../src/demo-fi
 import { scanAndPlan, executeArchive, loadVaultIndex } from "../src/archiver.js";
 import { generateQrSvg } from "../src/qrcode.js";
 import { DESKTOP_HTML, MOBILE_UPLOAD_HTML } from "../src/ui.js";
+import { MEDICAL_HUB_HTML } from "../src/medical-ui.js";
+import { CINEMA_STUDIO_HTML } from "../src/cinema-ui.js";
+import { synthesizeAmbientPianoWav } from "../src/cinema-studio.js";
 import { createLivePairServer } from "../src/server.js";
 import { resolveLocationDetails } from "../src/china-world-gazetteer.js";
 import { rebuildVaultIntelligence } from "../src/ai-engine.js";
@@ -119,10 +122,28 @@ test("Gazetteer & AI Trip Intelligence: 300+ landmarks, multi-day cross-month tr
 });
 
 test("UI embedded client scripts have valid JavaScript syntax", () => {
-  for (const [name, html] of [["DESKTOP_HTML", DESKTOP_HTML], ["MOBILE_UPLOAD_HTML", MOBILE_UPLOAD_HTML]]) {
+  for (const [name, html] of [
+    ["DESKTOP_HTML", DESKTOP_HTML],
+    ["MOBILE_UPLOAD_HTML", MOBILE_UPLOAD_HTML],
+    ["MEDICAL_HUB_HTML", MEDICAL_HUB_HTML],
+    ["CINEMA_STUDIO_HTML", CINEMA_STUDIO_HTML]
+  ]) {
     const match = html.match(/<script>([\s\S]*?)<\/script>/);
     assert.ok(match, `${name} must contain a <script> block`);
     assert.doesNotThrow(() => new Function(match[1]), `${name} inline script must parse cleanly`);
+  }
+});
+
+test("Stereo Piano WAV synthesizer produces valid 44.1kHz 16-bit PCM WAV", () => {
+  const wavTmp = path.join(os.tmpdir(), `piano_test_${Date.now()}.wav`);
+  try {
+    synthesizeAmbientPianoWav(wavTmp, 2.5, "lullaby");
+    const buf = fs.readFileSync(wavTmp);
+    assert.equal(buf.toString("ascii", 0, 4), "RIFF");
+    assert.equal(buf.toString("ascii", 8, 12), "WAVE");
+    assert.equal(buf.length > 44100 * 4 * 2, true);
+  } finally {
+    fs.rmSync(wavTmp, { force: true });
   }
 });
 
@@ -358,6 +379,53 @@ test("LivePair v2.0 end-to-end: GPS city recognition, burst folding, NTFS hardli
       assert.equal(purgeRes.ok, true);
       assert.equal(purgeRes.purgedCount >= 7, true);
       assert.equal(purgeRes.remainingCount, 1, "Real >16KB phone photo must remain untouched after demo purge");
+
+      // 5i. Family Medical Hub (/medical & /api/medical/*) + AI Cinema Studio (/cinema & /api/cinema/*)
+      const medPage = await fetch(`${base}/medical`);
+      assert.equal(medPage.status, 200);
+      const cinPage = await fetch(`${base}/cinema`);
+      assert.equal(cinPage.status, 200);
+
+      const volCreate = await (await fetch(`${base}/api/medical/volumes`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          member: "本人",
+          status: "定期复查",
+          title: "测试专科分册",
+          summary: "分册脉络测试"
+        })
+      })).json();
+      assert.equal(volCreate.ok, true);
+      assert.equal(volCreate.store.volumes.length, 1);
+
+      const recCreate = await (await fetch(`${base}/api/medical/records`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          member: "本人",
+          volumeId: volCreate.volume.id,
+          visitDate: "2026-11-26",
+          recordType: "lab_test",
+          hospital: "四川大学华西医院",
+          department: "甲状腺外科",
+          title: "术后复查检验",
+          diagnosis: "恢复良好",
+          keyIndicators: [{ name: "TSH", value: "0.014", unit: "mIU/L", flag: "low" }]
+        })
+      })).json();
+      assert.equal(recCreate.ok, true);
+      assert.equal(recCreate.store.records.length, 1);
+      assert.equal(fs.existsSync(path.join(vaultDir, "MedicalRecords", "家庭病历与健康总册.md")), true);
+
+      const mdExport = await fetch(`${base}/api/medical/export-md`);
+      assert.equal(mdExport.status, 200);
+      const mdText = await mdExport.text();
+      assert.equal(mdText.includes("测试专科分册"), true);
+
+      const cinStore = await (await fetch(`${base}/api/cinema/store`)).json();
+      assert.equal(cinStore.ok, true);
+      assert.equal(cinStore.store.films.length, 3);
     } finally {
       await new Promise((resolve) => srv.close(resolve));
     }

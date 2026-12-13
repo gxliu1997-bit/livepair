@@ -2,6 +2,7 @@ import http from "node:http";
 import fs from "node:fs";
 import path from "node:path";
 import os from "node:os";
+import crypto from "node:crypto";
 import { fileURLToPath } from "node:url";
 import { exec } from "node:child_process";
 import {
@@ -37,6 +38,19 @@ import {
 import { generateQrSvg } from "./qrcode.js";
 import { createSampleFamilyInbox } from "./demo-fixtures.js";
 import { DESKTOP_HTML, MOBILE_UPLOAD_HTML } from "./ui.js";
+import {
+  loadMedicalStore,
+  saveMedicalStore,
+  generateMedicalMarkdownDossier,
+  runOfflineMedicalOcrAndParse
+} from "./medical-hub.js";
+import { MEDICAL_HUB_HTML } from "./medical-ui.js";
+import {
+  loadCinemaStore,
+  saveCinemaStore,
+  renderCinemaFilmToMp4
+} from "./cinema-studio.js";
+import { CINEMA_STUDIO_HTML } from "./cinema-ui.js";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const PROJECT_ROOT = path.resolve(__dirname, "..");
@@ -222,6 +236,222 @@ export function createLivePairServer(options = {}) {
       if ((pathname === "/mobile" || pathname === "/mobile/") && method === "GET") {
         res.writeHead(200, { "Content-Type": "text/html; charset=utf-8" });
         res.end(MOBILE_UPLOAD_HTML);
+        return;
+      }
+
+      // ==================== FAMILY MEDICAL RECORDS HUB (/medical) ====================
+      if ((pathname === "/medical" || pathname === "/medical/") && method === "GET") {
+        res.writeHead(200, { "Content-Type": "text/html; charset=utf-8" });
+        res.end(MEDICAL_HUB_HTML);
+        return;
+      }
+
+      if (pathname === "/api/medical/store" && method === "GET") {
+        const vault = path.resolve(String(url.searchParams.get("vault") || activeVaultDir));
+        sendJson(res, { ok: true, store: loadMedicalStore(vault) });
+        return;
+      }
+
+      if (pathname === "/api/medical/notes" && method === "POST") {
+        const body = await readJsonBody(req);
+        const vault = path.resolve(String(body.vaultDir || activeVaultDir));
+        const store = loadMedicalStore(vault);
+        store.familyNotes = {
+          allergies: String(body.allergies ?? store.familyNotes.allergies ?? "").trim(),
+          bloodTypes: String(body.bloodTypes ?? store.familyNotes.bloodTypes ?? "").trim(),
+          emergencyNotes: String(body.emergencyNotes ?? store.familyNotes.emergencyNotes ?? "").trim()
+        };
+        saveMedicalStore(vault, store);
+        sendJson(res, { ok: true, store });
+        return;
+      }
+
+      if (pathname === "/api/medical/volumes" && method === "POST") {
+        const body = await readJsonBody(req);
+        const vault = path.resolve(String(body.vaultDir || activeVaultDir));
+        const store = loadMedicalStore(vault);
+        const title = String(body.title || "").trim();
+        if (!title) {
+          sendJson(res, { ok: false, error: "请输入病种/专科分册名称" }, 400);
+          return;
+        }
+        const id = String(body.id || "").trim() || ("vol_" + Date.now().toString(36));
+        const volPayload = {
+          id,
+          member: String(body.member || "本人").trim(),
+          status: String(body.status || "定期复查").trim(),
+          title,
+          summary: String(body.summary || "").trim(),
+          followUpPlan: String(body.followUpPlan || "").trim()
+        };
+        const existingIdx = store.volumes.findIndex((v) => v.id === id);
+        if (existingIdx >= 0) store.volumes[existingIdx] = volPayload;
+        else store.volumes.unshift(volPayload);
+        saveMedicalStore(vault, store);
+        sendJson(res, { ok: true, volume: volPayload, store });
+        return;
+      }
+
+      if (pathname === "/api/medical/records" && method === "POST") {
+        const body = await readJsonBody(req);
+        const vault = path.resolve(String(body.vaultDir || activeVaultDir));
+        const store = loadMedicalStore(vault);
+        const title = String(body.title || "").trim();
+        if (!title) {
+          sendJson(res, { ok: false, error: "请输入病历记录标题" }, 400);
+          return;
+        }
+        let volumeId = String(body.volumeId || "").trim();
+        const newVolTitle = String(body.newVolumeTitle || "").trim();
+        if (newVolTitle || !volumeId) {
+          volumeId = "vol_" + Date.now().toString(36);
+          store.volumes.unshift({
+            id: volumeId,
+            member: String(body.member || "本人").trim(),
+            status: "定期复查",
+            title: newVolTitle || (body.department ? `${body.department}就诊分册` : "常规就诊分册"),
+            summary: "",
+            followUpPlan: ""
+          });
+        }
+        const recId = String(body.id || "").trim() || ("rec_" + Date.now().toString(36));
+        const recPayload = {
+          id: recId,
+          member: String(body.member || "本人").trim(),
+          volumeId,
+          visitDate: String(body.visitDate || new Date().toISOString().slice(0, 10)).trim(),
+          recordType: String(body.recordType || "outpatient_inpatient").trim(),
+          hospital: String(body.hospital || "").trim(),
+          department: String(body.department || "").trim(),
+          title,
+          diagnosis: String(body.diagnosis || "").trim(),
+          keyIndicators: Array.isArray(body.keyIndicators) ? body.keyIndicators : [],
+          medications: String(body.medications || "").trim(),
+          doctorAdvice: String(body.doctorAdvice || "").trim(),
+          notes: String(body.notes || "").trim(),
+          rawOcrText: String(body.rawOcrText || "").trim(),
+          attachments: Array.isArray(body.attachments) ? body.attachments : []
+        };
+        const idx = store.records.findIndex((r) => r.id === recId);
+        if (idx >= 0) store.records[idx] = recPayload;
+        else store.records.unshift(recPayload);
+        saveMedicalStore(vault, store);
+        sendJson(res, { ok: true, record: recPayload, store });
+        return;
+      }
+
+      if (pathname === "/api/medical/records" && method === "DELETE") {
+        const vault = path.resolve(String(url.searchParams.get("vault") || activeVaultDir));
+        const id = String(url.searchParams.get("id") || "").trim();
+        const store = loadMedicalStore(vault);
+        store.records = store.records.filter((r) => r.id !== id);
+        saveMedicalStore(vault, store);
+        sendJson(res, { ok: true, store });
+        return;
+      }
+
+      if (pathname === "/api/medical/upload-ocr" && method === "POST") {
+        const rawName = path.basename(String(url.searchParams.get("name") || `MED_${Date.now()}.jpg`));
+        const mtimeMs = Number(url.searchParams.get("mtime") || Date.now());
+        const tmpDir = path.join(uploadStagingRoot, `med_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 6)}`);
+        fs.mkdirSync(tmpDir, { recursive: true });
+        const tmpFile = path.join(tmpDir, rawName);
+
+        try {
+          await new Promise((resolve, reject) => {
+            const ws = fs.createWriteStream(tmpFile);
+            req.pipe(ws);
+            ws.on("finish", resolve);
+            ws.on("error", reject);
+            req.on("error", reject);
+          });
+          if (mtimeMs > 946684800000) {
+            const sec = Math.floor(mtimeMs / 1000);
+            try { fs.utimesSync(tmpFile, sec, sec); } catch {}
+          }
+
+          // Run offline Windows Chinese OCR before archiving
+          const ocrInfo = runOfflineMedicalOcrAndParse(tmpFile);
+          const sha256 = crypto.createHash("sha256").update(fs.readFileSync(tmpFile)).digest("hex");
+
+          const archRes = executeArchive(tmpDir, activeVaultDir, {
+            folderLayout: "year-month",
+            albumOverride: "家庭病历单据"
+          });
+          const index = loadVaultIndex(activeVaultDir);
+          let relPath = (index.hashes && index.hashes[sha256]) || "";
+          if (!relPath && archRes && Array.isArray(archRes.archived) && archRes.archived[0]) {
+            relPath = archRes.archived[0].primaryRelPath || "";
+          }
+
+          // Persist OCR text onto vault index item as well
+          if (relPath) {
+            const matched = index.items.find((it) => it.primaryRelPath === relPath);
+            if (matched && ocrInfo.rawOcrText && !matched.ocrText) {
+              matched.ocrText = ocrInfo.rawOcrText.slice(0, 2500);
+              saveVaultIndex(activeVaultDir, index);
+            }
+          }
+
+          sendJson(res, {
+            ok: true,
+            relPath,
+            rawOcrText: ocrInfo.rawOcrText,
+            extracted: ocrInfo.extracted
+          });
+        } finally {
+          fs.rmSync(tmpDir, { recursive: true, force: true });
+        }
+        return;
+      }
+
+      if (pathname === "/api/medical/export-md" && method === "GET") {
+        const vault = path.resolve(String(url.searchParams.get("vault") || activeVaultDir));
+        const md = generateMedicalMarkdownDossier(loadMedicalStore(vault));
+        res.writeHead(200, {
+          "Content-Type": "text/markdown; charset=utf-8",
+          "Content-Disposition": "attachment; filename*=UTF-8''%E5%AE%B6%E5%BA%AD%E7%97%85%E5%8E%86%E4%B8%8E%E5%81%A5%E5%BA%B7%E6%80%BB%E5%86%8C.md"
+        });
+        res.end(md);
+        return;
+      }
+
+      // ==================== AI FAMILY CINEMA & DIRECTOR STUDIO (/cinema) ====================
+      if ((pathname === "/cinema" || pathname === "/cinema/") && method === "GET") {
+        res.writeHead(200, { "Content-Type": "text/html; charset=utf-8" });
+        res.end(CINEMA_STUDIO_HTML);
+        return;
+      }
+
+      if (pathname === "/api/cinema/store" && method === "GET") {
+        const vault = path.resolve(String(url.searchParams.get("vault") || activeVaultDir));
+        sendJson(res, { ok: true, store: loadCinemaStore(vault) });
+        return;
+      }
+
+      if (pathname === "/api/cinema/save" && method === "POST") {
+        const body = await readJsonBody(req);
+        const vault = path.resolve(String(body.vaultDir || activeVaultDir));
+        const store = loadCinemaStore(vault);
+        const updatedFilm = body.film;
+        if (!updatedFilm || !updatedFilm.id) {
+          sendJson(res, { ok: false, error: "无效的短片数据" }, 400);
+          return;
+        }
+        const fIdx = store.films.findIndex((f) => f.id === updatedFilm.id);
+        if (fIdx >= 0) store.films[fIdx] = updatedFilm;
+        else store.films.push(updatedFilm);
+        saveCinemaStore(vault, store);
+        sendJson(res, { ok: true, store: loadCinemaStore(vault) });
+        return;
+      }
+
+      if (pathname === "/api/cinema/render" && method === "POST") {
+        const body = await readJsonBody(req);
+        const vault = path.resolve(String(body.vaultDir || activeVaultDir));
+        const filmId = String(body.filmId || "").trim();
+        const result = await renderCinemaFilmToMp4(vault, filmId);
+        sendJson(res, { ok: true, result, store: loadCinemaStore(vault) });
         return;
       }
 

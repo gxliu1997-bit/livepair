@@ -553,6 +553,8 @@ export const DESKTOP_HTML = String.raw`<!DOCTYPE html>
       <button class="tab-btn active" data-pane="archive" onclick="switchPane('archive')" id="tabArchiveBtn">🗂️ 无线 ADB / USB 整机同步</button>
       <button class="tab-btn" data-pane="gallery" onclick="switchPane('gallery')" id="tabGalleryBtn">🧠 AI 智能相册与查询</button>
       <button class="tab-btn" data-pane="mobile" onclick="switchPane('mobile')" id="tabMobileBtn">🤖 原生安卓 App & 无线上传</button>
+      <a class="tab-btn" href="/cinema" style="text-decoration:none;background:linear-gradient(135deg,rgba(124,58,237,0.28),rgba(236,72,153,0.22));border:1px solid rgba(168,85,247,0.55);color:#f3e8ff;">🎬 AI 家庭短片影院</a>
+      <a class="tab-btn" href="/medical" style="text-decoration:none;background:linear-gradient(135deg,rgba(5,150,105,0.25),rgba(2,132,199,0.22));border:1px solid rgba(16,185,129,0.55);color:#a7f3d0;">🏥 家庭病历档案</a>
     </div>
     <button class="lang-btn" onclick="toggleLang()" id="langBtn">EN / 中文</button>
   </header>
