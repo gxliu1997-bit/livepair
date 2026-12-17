@@ -6,34 +6,35 @@ export const DESKTOP_HTML = String.raw`<!DOCTYPE html>
   <title>LivePair Studio v2.5 — 全量原画归档 · 预览确认 · 本地 AI 智能相册</title>
   <style>
     :root {
-      --bg: #0b1120;
-      --panel: #111827;
-      --panel-2: #1e293b;
-      --border: #283548;
-      --text: #f8fafc;
-      --muted: #94a3b8;
-      --brand: #38bdf8;
-      --brand-dark: #0284c7;
-      --gold: #f59e0b;
-      --emerald: #10b981;
-      --purple: #a855f7;
-      --rose: #f43f5e;
-      --radius: 14px;
+      --bg: #F7F8F5;
+      --panel: #FFFFFF;
+      --panel-2: #F0F2EC;
+      --border: #E2E5DD;
+      --text: #191C19;
+      --muted: #6E756E;
+      --brand: #1B6B50;
+      --brand-dark: #14553F;
+      --gold: #B4690E;
+      --emerald: #1B6B50;
+      --purple: #7A4B3A;
+      --rose: #B83A2D;
+      --radius: 18px;
     }
     * { box-sizing: border-box; }
     body {
       margin: 0;
-      background: radial-gradient(circle at 15% 0%, #172554 0%, var(--bg) 45%);
+      background: var(--bg);
       color: var(--text);
-      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+      font-family: "Google Sans", "HarmonyOS Sans SC", "PingFang SC", "Microsoft YaHei UI", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
       min-height: 100vh;
+      -webkit-font-smoothing: antialiased;
     }
     .topbar {
       position: sticky;
       top: 0;
       z-index: 30;
-      background: rgba(11, 17, 32, 0.92);
-      backdrop-filter: blur(14px);
+      background: rgba(247, 248, 245, 0.9);
+      backdrop-filter: blur(16px);
       border-bottom: 1px solid var(--border);
       padding: 12px 24px;
       display: flex;
@@ -69,10 +70,11 @@ export const DESKTOP_HTML = String.raw`<!DOCTYPE html>
     .nav-tabs {
       display: flex;
       gap: 6px;
-      background: var(--panel);
+      background: var(--panel-2);
       padding: 4px;
-      border-radius: 11px;
+      border-radius: 999px;
       border: 1px solid var(--border);
+      flex-wrap: wrap;
     }
     .tab-btn {
       border: none;
@@ -80,15 +82,15 @@ export const DESKTOP_HTML = String.raw`<!DOCTYPE html>
       color: var(--muted);
       font-weight: 600;
       font-size: 13.5px;
-      padding: 7px 14px;
-      border-radius: 8px;
+      padding: 7px 15px;
+      border-radius: 999px;
       cursor: pointer;
       transition: all 0.15s;
     }
     .tab-btn.active {
-      background: var(--panel-2);
+      background: var(--panel);
       color: var(--text);
-      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.25);
+      box-shadow: 0 1px 4px rgba(25, 28, 25, 0.08);
     }
     .lang-btn {
       border: 1px solid var(--border);
@@ -118,17 +120,17 @@ export const DESKTOP_HTML = String.raw`<!DOCTYPE html>
     }
     .disk-chip {
       font-size: 12px;
-      padding: 4px 10px;
+      padding: 4px 11px;
       border-radius: 999px;
-      background: rgba(17, 24, 39, 0.9);
+      background: var(--panel);
       border: 1px solid var(--border);
-      color: #cbd5e1;
+      color: #414842;
       display: inline-flex;
       align-items: center;
       gap: 6px;
     }
-    .disk-chip.good { border-color: rgba(16, 185, 129, 0.45); color: #6ee7b7; }
-    .disk-chip.warn { border-color: rgba(244, 63, 94, 0.55); color: #fda4af; }
+    .disk-chip.good { background: #E2F1E8; border-color: #C7E2D2; color: #165640; }
+    .disk-chip.warn { background: #FCE8E5; border-color: #F3C6BF; color: #A52E22; }
     .warn-banner {
       max-width: 1280px;
       margin: 10px auto 0;
@@ -136,11 +138,11 @@ export const DESKTOP_HTML = String.raw`<!DOCTYPE html>
       display: none;
     }
     .warn-banner-inner {
-      background: rgba(244, 63, 94, 0.14);
-      border: 1px solid rgba(244, 63, 94, 0.55);
-      color: #fecdd3;
+      background: #FCE8E5;
+      border: 1px solid #F3C6BF;
+      color: #A52E22;
       padding: 10px 14px;
-      border-radius: 11px;
+      border-radius: 12px;
       font-size: 12.8px;
       display: flex;
       align-items: center;
@@ -163,11 +165,12 @@ export const DESKTOP_HTML = String.raw`<!DOCTYPE html>
       .grid-2 { grid-template-columns: 1fr; }
     }
     .card {
-      background: rgba(17, 24, 39, 0.92);
+      background: var(--panel);
       border: 1px solid var(--border);
       border-radius: var(--radius);
-      padding: 18px 20px;
+      padding: 20px 22px;
       margin-bottom: 16px;
+      box-shadow: 0 1px 3px rgba(25, 28, 25, 0.04);
     }
     .card-title {
       margin: 0 0 4px;
@@ -178,43 +181,44 @@ export const DESKTOP_HTML = String.raw`<!DOCTYPE html>
       gap: 8px;
     }
     .card-sub {
-      font-size: 12.6px;
+      font-size: 12.8px;
       color: var(--muted);
       margin-bottom: 14px;
-      line-height: 1.5;
+      line-height: 1.55;
     }
     .field { margin-bottom: 13px; }
     .label {
       display: block;
       font-size: 12.3px;
       font-weight: 600;
-      color: #cbd5e1;
+      color: #414842;
       margin-bottom: 5px;
     }
     .input-row {
       display: flex;
+      align-items: center;
       gap: 8px;
       flex-wrap: wrap;
     }
     .input, .select {
       flex: 1;
       min-width: 180px;
-      background: #0f172a;
-      border: 1px solid var(--border);
+      background: #FFFFFF;
+      border: 1px solid #CBD0C4;
       color: var(--text);
-      padding: 9px 12px;
-      border-radius: 10px;
+      padding: 9px 13px;
+      border-radius: 11px;
       font-size: 13.5px;
       font-family: inherit;
       outline: none;
     }
-    .input:focus, .select:focus { border-color: var(--brand); }
+    .input:focus, .select:focus { border-color: var(--brand); box-shadow: 0 0 0 3px rgba(27, 107, 80, 0.12); }
     .btn {
       border: 1px solid var(--border);
-      background: var(--panel-2);
-      color: var(--text);
-      padding: 9px 14px;
-      border-radius: 10px;
+      background: var(--panel);
+      color: #414842;
+      padding: 9px 15px;
+      border-radius: 999px;
       font-size: 13px;
       font-weight: 600;
       cursor: pointer;
@@ -223,15 +227,19 @@ export const DESKTOP_HTML = String.raw`<!DOCTYPE html>
       justify-content: center;
       gap: 6px;
       white-space: nowrap;
-      transition: filter 0.15s;
+      transition: background 0.15s, border-color 0.15s;
     }
-    .btn:hover { filter: brightness(1.1); }
+    .btn:hover { background: var(--panel-2); border-color: #CBD0C4; color: var(--text); }
     .btn:disabled { opacity: 0.55; cursor: wait; }
-    .btn-sm { padding: 6px 11px; font-size: 12.2px; border-radius: 8px; }
-    .btn-brand { background: linear-gradient(135deg, #0284c7, #2563eb); border-color: #0284c7; color: #fff; }
-    .btn-emerald { background: linear-gradient(135deg, #059669, #0d9488); border-color: #059669; color: #fff; }
-    .btn-purple { background: linear-gradient(135deg, #7c3aed, #9333ea); border-color: #7c3aed; color: #fff; }
-    .btn-rose { background: rgba(244, 63, 94, 0.16); border-color: rgba(244, 63, 94, 0.5); color: #fda4af; }
+    .btn-sm { padding: 6px 12px; font-size: 12.2px; border-radius: 999px; }
+    .btn-brand { background: #1B6B50; border-color: #1B6B50; color: #fff; }
+    .btn-brand:hover { background: #14553F; border-color: #14553F; color: #fff; }
+    .btn-emerald { background: #1B6B50; border-color: #1B6B50; color: #fff; }
+    .btn-emerald:hover { background: #14553F; border-color: #14553F; color: #fff; }
+    .btn-purple { background: #D8EFE5; border-color: transparent; color: #0A3928; }
+    .btn-purple:hover { background: #C8E7DA; border-color: transparent; color: #0A3928; }
+    .btn-rose { background: #FCE8E5; border-color: transparent; color: #A52E22; }
+    .btn-rose:hover { background: #F8D6D0; border-color: transparent; color: #8C2318; }
     .kpi-grid {
       display: grid;
       grid-template-columns: repeat(3, 1fr);
@@ -239,9 +247,9 @@ export const DESKTOP_HTML = String.raw`<!DOCTYPE html>
       margin-top: 10px;
     }
     .kpi {
-      background: #0f172a;
+      background: var(--panel-2);
       border: 1px solid var(--border);
-      border-radius: 11px;
+      border-radius: 12px;
       padding: 11px;
     }
     .kpi-label { font-size: 11.5px; color: var(--muted); }
@@ -255,9 +263,9 @@ export const DESKTOP_HTML = String.raw`<!DOCTYPE html>
       margin-top: 12px;
       max-height: 250px;
       overflow-y: auto;
-      background: #090e1a;
+      background: var(--panel);
       border: 1px solid var(--border);
-      border-radius: 10px;
+      border-radius: 12px;
     }
     .preview-table {
       width: 100%;
@@ -267,16 +275,16 @@ export const DESKTOP_HTML = String.raw`<!DOCTYPE html>
     .preview-table th {
       position: sticky;
       top: 0;
-      background: #1e293b;
-      color: #cbd5e1;
+      background: var(--panel-2);
+      color: #414842;
       text-align: left;
-      padding: 7px 10px;
+      padding: 8px 10px;
       font-weight: 700;
     }
     .preview-table td {
-      padding: 6px 10px;
-      border-bottom: 1px solid rgba(40, 53, 72, 0.45);
-      color: #e2e8f0;
+      padding: 7px 10px;
+      border-bottom: 1px solid #EEF0EA;
+      color: var(--text);
     }
     .facet-row {
       display: flex;
@@ -287,7 +295,7 @@ export const DESKTOP_HTML = String.raw`<!DOCTYPE html>
     .facet-lbl {
       font-size: 12px;
       font-weight: 700;
-      color: #94a3b8;
+      color: var(--muted);
       min-width: 78px;
       padding-top: 5px;
     }
@@ -300,8 +308,8 @@ export const DESKTOP_HTML = String.raw`<!DOCTYPE html>
     .pill {
       border: 1px solid var(--border);
       background: var(--panel);
-      color: var(--muted);
-      padding: 4px 11px;
+      color: #414842;
+      padding: 5px 12px;
       border-radius: 999px;
       font-size: 12.2px;
       font-weight: 600;
@@ -310,22 +318,22 @@ export const DESKTOP_HTML = String.raw`<!DOCTYPE html>
       align-items: center;
       gap: 5px;
     }
-    .pill:hover { border-color: #475569; color: #e2e8f0; }
+    .pill:hover { background: var(--panel-2); border-color: #CBD0C4; color: var(--text); }
     .pill.active {
-      background: rgba(56, 189, 248, 0.16);
-      border-color: var(--brand);
-      color: var(--brand);
+      background: #D8EFE5;
+      border-color: transparent;
+      color: #0A3928;
     }
     .pill.quar-on {
-      background: rgba(244, 63, 94, 0.18);
-      border-color: var(--rose);
-      color: #fda4af;
+      background: #FCE8E5;
+      border-color: transparent;
+      color: #A52E22;
     }
     .search-box {
-      background: #090e1a;
-      border: 1px solid #334155;
-      border-radius: 13px;
-      padding: 12px 14px;
+      background: var(--panel-2);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 13px 15px;
       margin-bottom: 14px;
     }
     .toolbar-strip {
@@ -334,10 +342,10 @@ export const DESKTOP_HTML = String.raw`<!DOCTYPE html>
       align-items: center;
       flex-wrap: wrap;
       gap: 8px;
-      padding: 10px 12px;
-      background: rgba(15, 23, 42, 0.85);
+      padding: 10px 14px;
+      background: var(--panel-2);
       border: 1px solid var(--border);
-      border-radius: 11px;
+      border-radius: 13px;
       margin: 10px 0 14px;
     }
     .gallery-grid {
@@ -347,14 +355,14 @@ export const DESKTOP_HTML = String.raw`<!DOCTYPE html>
     }
     .media-card {
       position: relative;
-      background: #0f172a;
+      background: var(--panel);
       border: 1px solid var(--border);
-      border-radius: 13px;
+      border-radius: 15px;
       overflow: hidden;
       cursor: pointer;
-      transition: transform 0.16s ease, border-color 0.16s ease;
+      transition: transform 0.16s ease, border-color 0.16s ease, box-shadow 0.16s ease;
     }
-    .media-card:hover { transform: translateY(-2px); border-color: var(--brand); }
+    .media-card:hover { transform: translateY(-2px); border-color: #BDD0C5; box-shadow: 0 8px 22px rgba(25, 28, 25, 0.07); }
     .media-card.selected-card { border: 2px solid var(--emerald); box-shadow: 0 0 0 3px rgba(16, 185, 129, 0.22); }
     .select-chk {
       position: absolute;
@@ -381,7 +389,7 @@ export const DESKTOP_HTML = String.raw`<!DOCTYPE html>
       position: relative;
       width: 100%;
       aspect-ratio: 4 / 3;
-      background: #060913;
+      background: #EAECE6;
       overflow: hidden;
       display: flex;
       align-items: center;
@@ -415,7 +423,7 @@ export const DESKTOP_HTML = String.raw`<!DOCTYPE html>
     }
     .badge-live { border: 1px solid rgba(245, 158, 11, 0.65); color: #fbbf24; }
     .badge-motion { border: 1px solid rgba(16, 185, 129, 0.65); color: #34d399; }
-    .badge-video { border: 1px solid rgba(56, 189, 248, 0.65); color: #38bdf8; }
+    .badge-video { border: 1px solid rgba(255, 255, 255, 0.35); color: #E2F1E8; }
     .badge-tr {
       position: absolute;
       top: 8px;
@@ -453,27 +461,27 @@ export const DESKTOP_HTML = String.raw`<!DOCTYPE html>
     }
     .tag-mini {
       font-size: 10.5px;
-      padding: 1px 6px;
-      border-radius: 5px;
-      background: rgba(30, 41, 59, 0.9);
-      color: #cbd5e1;
-      border: 1px solid rgba(51, 65, 85, 0.75);
+      padding: 2px 7px;
+      border-radius: 6px;
+      background: var(--panel-2);
+      color: #414842;
+      border: 1px solid var(--border);
     }
     .heic-fallback {
       display: flex;
       flex-direction: column;
       align-items: center;
       justify-content: center;
-      color: #cbd5e1;
+      color: #414842;
       font-size: 12px;
       gap: 4px;
       padding: 12px;
       text-align: center;
     }
     .step-box {
-      background: #0f172a;
+      background: var(--panel-2);
       border: 1px solid var(--border);
-      border-radius: 11px;
+      border-radius: 12px;
       padding: 12px 14px;
       margin-bottom: 10px;
       font-size: 12.6px;
@@ -482,8 +490,8 @@ export const DESKTOP_HTML = String.raw`<!DOCTYPE html>
     }
     .code-inline {
       font-family: Consolas, Monaco, monospace;
-      background: #1e293b;
-      color: #38bdf8;
+      background: #E2F0E9;
+      color: #165640;
       padding: 2px 6px;
       border-radius: 5px;
       font-size: 12px;
@@ -492,7 +500,8 @@ export const DESKTOP_HTML = String.raw`<!DOCTYPE html>
       position: fixed;
       inset: 0;
       z-index: 60;
-      background: rgba(3, 7, 18, 0.82);
+      background: rgba(25, 28, 25, 0.42);
+      backdrop-filter: blur(4px);
       display: none;
       align-items: center;
       justify-content: center;
@@ -506,8 +515,9 @@ export const DESKTOP_HTML = String.raw`<!DOCTYPE html>
       overflow-y: auto;
       background: var(--panel);
       border: 1px solid var(--border);
-      border-radius: 16px;
-      padding: 20px;
+      border-radius: 22px;
+      padding: 22px;
+      box-shadow: 0 12px 32px rgba(25, 28, 25, 0.12);
     }
     .dir-item {
       padding: 8px 11px;
@@ -517,13 +527,14 @@ export const DESKTOP_HTML = String.raw`<!DOCTYPE html>
       display: flex;
       align-items: center;
       gap: 8px;
-      border-bottom: 1px solid rgba(40, 53, 72, 0.45);
+      border-bottom: 1px solid #EEF0EA;
     }
     .dir-item:hover { background: var(--panel-2); }
     .qr-wrap {
       background: #ffffff;
       padding: 14px;
-      border-radius: 14px;
+      border: 1px solid var(--border);
+      border-radius: 16px;
       display: inline-block;
     }
     .toast {
@@ -531,14 +542,14 @@ export const DESKTOP_HTML = String.raw`<!DOCTYPE html>
       bottom: 24px;
       right: 24px;
       z-index: 90;
-      background: #0284c7;
+      background: #191C19;
       color: #fff;
-      padding: 11px 18px;
-      border-radius: 10px;
+      padding: 12px 20px;
+      border-radius: 999px;
       font-size: 13.5px;
       font-weight: 600;
       display: none;
-      box-shadow: 0 10px 25px rgba(0, 0, 0, 0.45);
+      box-shadow: 0 10px 25px rgba(25, 28, 25, 0.18);
     }
   </style>
 </head>
@@ -553,8 +564,8 @@ export const DESKTOP_HTML = String.raw`<!DOCTYPE html>
       <button class="tab-btn active" data-pane="archive" onclick="switchPane('archive')" id="tabArchiveBtn">🗂️ 无线 ADB / USB 整机同步</button>
       <button class="tab-btn" data-pane="gallery" onclick="switchPane('gallery')" id="tabGalleryBtn">🧠 AI 智能相册与查询</button>
       <button class="tab-btn" data-pane="mobile" onclick="switchPane('mobile')" id="tabMobileBtn">🤖 原生安卓 App & 无线上传</button>
-      <a class="tab-btn" href="/cinema" style="text-decoration:none;background:linear-gradient(135deg,rgba(124,58,237,0.28),rgba(236,72,153,0.22));border:1px solid rgba(168,85,247,0.55);color:#f3e8ff;">⚔️ AI 动漫番剧影院</a>
-      <a class="tab-btn" href="/medical" style="text-decoration:none;background:linear-gradient(135deg,rgba(5,150,105,0.25),rgba(2,132,199,0.22));border:1px solid rgba(16,185,129,0.55);color:#a7f3d0;">🏥 家庭病历档案</a>
+      <a class="tab-btn" href="/cinema" style="text-decoration:none;background:#FDF1DA;border:1px solid #E6CB97;color:#855100;">🎬 家庭动漫影院</a>
+      <a class="tab-btn" href="/medical" style="text-decoration:none;background:rgba(27,107,80,0.12);border:1px solid rgba(27,107,80,0.35);color:#1B6B50;">🏥 家庭健康档案</a>
     </div>
     <button class="lang-btn" onclick="toggleLang()" id="langBtn">EN / 中文</button>
   </header>
@@ -581,7 +592,7 @@ export const DESKTOP_HTML = String.raw`<!DOCTYPE html>
       <div class="grid-2">
         <div>
           <!-- Card 0 (Solution 3): Wireless ADB / USB ADB Whole-Phone Album Scan, Preview & Percentage Pull -->
-          <div class="card" style="border-color:rgba(56,189,248,0.45);">
+          <div class="card" style="border-color:#C7E2D2;">
             <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:6px;">
               <h2 class="card-title" style="margin:0;">📡 安卓「无线调试 / USB ADB」整机全相册拉取（不装 App · 无 100 张限制）</h2>
               <button class="btn btn-sm" onclick="toggleAdbPairBox()">➕ 无线调试 6 位码配对</button>
@@ -591,7 +602,7 @@ export const DESKTOP_HTML = String.raw`<!DOCTYPE html>
             </div>
 
             <div id="adbPairBox" class="step-box" style="display:none;margin-bottom:10px;">
-              <div style="font-size:12px;color:#7dd3fc;margin-bottom:6px;">
+              <div style="font-size:12px;color:#165640;margin-bottom:6px;">
                 ① 首次配对：在手机「无线调试」里点<strong>「使用配对码配对设备」</strong>，填入弹窗里的配对 IP:端口 与 6 位数字：
               </div>
               <div class="input-row" style="margin-bottom:8px;">
@@ -599,7 +610,7 @@ export const DESKTOP_HTML = String.raw`<!DOCTYPE html>
                 <input id="adbPairCodeInput" class="input" style="max-width:130px;" placeholder="6位配对码" />
                 <button class="btn btn-purple" onclick="runAdbPair()">🔗 配对</button>
               </div>
-              <div style="font-size:12px;color:#7dd3fc;margin-bottom:6px;">
+              <div style="font-size:12px;color:#165640;margin-bottom:6px;">
                 ② 连接手机：填入手机「无线调试」主界面显示的<strong>「IP地址和端口」</strong>：
               </div>
               <div class="input-row">
@@ -619,10 +630,10 @@ export const DESKTOP_HTML = String.raw`<!DOCTYPE html>
             <div id="adbLiveProgBox" class="step-box" style="display:none;border-color:var(--emerald);text-align:center;">
               <div style="font-size:12px;color:var(--brand);font-weight:700;">🚀 正在通过 ADB 局域网/USB 高速拉取原片...</div>
               <div id="adbProgPct" style="font-size:30px;font-weight:900;color:var(--emerald);margin:2px 0;">0.0%</div>
-              <div style="height:10px;background:#1e293b;border-radius:999px;overflow:hidden;margin:6px 0;">
-                <div id="adbProgFill" style="height:100%;width:0%;background:linear-gradient(90deg,#38bdf8,#10b981);transition:width 0.2s;"></div>
+              <div style="height:10px;background:#E2E5DD;border-radius:999px;overflow:hidden;margin:6px 0;">
+                <div id="adbProgFill" style="height:100%;width:0%;background:#1B6B50;transition:width 0.2s;"></div>
               </div>
-              <div id="adbProgMeta" style="font-size:12px;color:#e2e8f0;">准备中...</div>
+              <div id="adbProgMeta" style="font-size:12px;color:#414842;">准备中...</div>
               <div id="adbProgFile" style="font-size:11.5px;color:var(--muted);margin-top:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;"></div>
               <button class="btn btn-sm btn-rose" style="margin-top:8px;" onclick="cancelAdbPull()">⏹️ 暂停 / 取消拉取</button>
             </div>
@@ -699,7 +710,7 @@ export const DESKTOP_HTML = String.raw`<!DOCTYPE html>
           <div class="card">
             <h2 class="card-title">🗂️ 电脑硬盘上的 4 重无损目录结构（0 额外冗余空间）</h2>
             <div class="card-sub" style="margin-bottom:8px;">利用 Windows NTFS 硬链接技术，同一份原图只占 1 份硬盘容量，同时可在资源管理器直接按 4 种维度打开：</div>
-            <div style="font-size:12.4px;color:#cbd5e1;line-height:1.75;background:#0f172a;padding:12px 14px;border-radius:11px;border:1px solid var(--border);">
+            <div style="font-size:12.4px;color:#414842;line-height:1.75;background:var(--panel-2);padding:12px 14px;border-radius:12px;border:1px solid var(--border);">
               <div>1️⃣ <span class="code-inline">YYYY/YYYY-MM/</span> —— 按真实拍摄年月存放 100% 原始文件与实况 <span class="code-inline">.MOV</span></div>
               <div>2️⃣ <span class="code-inline">Albums/&lt;手机相册名&gt;/</span> —— 完整保留手机原有相册分组（如 <span class="code-inline">相机胶卷</span>、<span class="code-inline">微信相册</span>）</div>
               <div>3️⃣ <span class="code-inline">Categories/&lt;AI智能分类&gt;/</span> —— 自动分入实况动态、旅行足迹、证件票据、4K 视频、待筛截图</div>
@@ -718,7 +729,7 @@ export const DESKTOP_HTML = String.raw`<!DOCTYPE html>
             <input
               id="aiSearchInput"
               class="input"
-              style="font-size:14px;background:#0f172a;"
+              style="font-size:14px;background:#FFFFFF;"
               placeholder="🧠 自然语言智能查询（支持多词组合与 -排除，如：vivo / 2026 -截图 / 2025 东京 实况 / 证件）"
               onkeydown="if(event.key==='Enter')loadGallery()"
             />
@@ -775,7 +786,7 @@ export const DESKTOP_HTML = String.raw`<!DOCTYPE html>
 
         <!-- Actionable Curation & Batch Multi-Select Toolbar -->
         <div class="toolbar-strip">
-          <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;font-size:12.8px;color:#cbd5e1;">
+          <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;font-size:12.8px;color:#414842;">
             <span>当前命中 <strong id="matchedCountLabel" style="color:var(--brand);font-size:15px;">0</strong> 组</span>
             <button class="btn btn-sm" id="selectModeBtn" onclick="toggleSelectMode()">☑️ 批量勾选管理</button>
             <span id="batchSelectControls" style="display:none;gap:6px;align-items:center;">
@@ -803,14 +814,14 @@ export const DESKTOP_HTML = String.raw`<!DOCTYPE html>
     <!-- PANE 3: NATIVE ANDROID APK, LAN WEB UPLOAD & IPHONE SHORTCUTS -->
     <section id="pane-mobile" class="pane">
       <!-- Solution 1 Hero Card: Dedicated Native Android APK -->
-      <div class="card" style="border-color:rgba(16,185,129,0.55);background:linear-gradient(135deg,rgba(6,78,59,0.32),rgba(17,24,39,0.95));">
+      <div class="card" style="border-color:#C7E2D2;background:#F2F8F4;">
         <div class="grid-2" style="align-items:center;">
           <div>
-            <span style="display:inline-block;font-size:11.5px;font-weight:800;color:#34d399;background:rgba(16,185,129,0.16);border:1px solid rgba(16,185,129,0.45);padding:3px 10px;border-radius:999px;margin-bottom:8px;">
+            <span style="display:inline-block;font-size:11.5px;font-weight:800;color:#165640;background:#D8EFE5;padding:3px 10px;border-radius:999px;margin-bottom:8px;">
               🔥 方案 1（强烈推荐 · 完全对标百度云 / Immich 原生体验）
             </span>
             <h2 class="card-title" style="font-size:19px;">🤖 LivePair 原生安卓客户端 (<span class="code-inline">LivePair.apk</span>)</h2>
-            <div class="card-sub" style="color:#cbd5e1;font-size:13px;">
+            <div class="card-sub" style="color:#414842;font-size:13px;">
               专为解决安卓浏览器 <strong>100 张选图上限</strong> 打造！纯原生 <span class="code-inline">MediaStore</span> 媒体库直读，体积仅约 <strong>60 KB</strong>、0 广告、100% 纯家庭局域网直传：
             </div>
             <div class="step-box" style="margin-bottom:10px;">
@@ -824,9 +835,9 @@ export const DESKTOP_HTML = String.raw`<!DOCTYPE html>
             </div>
           </div>
           <div style="text-align:center;">
-            <div style="font-size:12.5px;font-weight:700;color:#6ee7b7;margin-bottom:6px;">📲 用 vivo 浏览器 / 相机扫一扫直接下载 APK</div>
+            <div style="font-size:12.5px;font-weight:700;color:#165640;margin-bottom:6px;">📲 用 vivo 浏览器 / 相机扫一扫直接下载 APK</div>
             <div id="apkQrBox" class="qr-wrap" style="margin:4px auto 8px;"></div>
-            <div id="apkUrlText" style="font-family:Consolas,monospace;font-size:12.5px;color:#34d399;"></div>
+            <div id="apkUrlText" style="font-family:Consolas,monospace;font-size:12.5px;color:#1B6B50;"></div>
           </div>
         </div>
       </div>
@@ -1297,14 +1308,14 @@ export const DESKTOP_HTML = String.raw`<!DOCTYPE html>
           + '<td><input type="checkbox" ' + (a.checked ? "checked" : "") + ' onchange="toggleAdbAlbumCheck(' + i + ', this.checked)" /></td>'
           + '<td><strong>🗂️ ' + esc(a.album) + '</strong></td>'
           + '<td>照片 ' + a.photoCount + ' · 视频 ' + a.videoCount + '</td>'
-          + '<td style="color:' + (a.newCount > 0 ? '#34d399;font-weight:700;' : '#94a3b8;') + '">🆕 ' + a.newCount + ' 个 (' + fmtBytes(a.newBytes) + ')</td>'
-          + '<td style="color:#38bdf8;">⏭️ ' + a.skippedCount + '</td>'
+          + '<td style="color:' + (a.newCount > 0 ? '#1B6B50;font-weight:700;' : '#6E756E;') + '">🆕 ' + a.newCount + ' 个 (' + fmtBytes(a.newBytes) + ')</td>'
+          + '<td style="color:#6E756E;">⏭️ ' + a.skippedCount + '</td>'
           + '</tr>';
       }
 
       var btnHtml = selNewCount > 0
         ? '<button class="btn btn-emerald" style="width:100%;margin-top:14px;padding:12px;font-size:14px;" onclick="startConfirmedAdbPull()">🚀 已核对相册分组，确认高速无损拉取这 ' + selNewCount + ' 个新文件（' + fmtBytes(selNewBytes) + '）</button>'
-        : '<div style="margin-top:12px;padding:10px;border-radius:9px;background:rgba(56,189,248,0.12);color:#7dd3fc;font-size:12.5px;text-align:center;">✨ 当前勾选相册没有待传新文件（或已全部存在于电脑库中）。</div>';
+        : '<div style="margin-top:12px;padding:10px;border-radius:9px;background:#EEF6F1;color:#165640;font-size:12.5px;text-align:center;">✨ 当前勾选相册没有待传新文件（或已全部存在于电脑库中）。</div>';
 
       document.getElementById("reportBox").innerHTML =
         '<div>'
@@ -1463,7 +1474,7 @@ export const DESKTOP_HTML = String.raw`<!DOCTYPE html>
 
       var albums = Object.keys(sum.byAlbum || {});
       var aBadges = albums.map(function(a) {
-        return '<span class="pill" style="cursor:default;color:#e2e8f0;border-color:#475569;">🗂️ ' + esc(a) + ': ' + sum.byAlbum[a] + ' 组</span>';
+        return '<span class="pill" style="cursor:default;color:#414842;border-color:#CBD0C4;">🗂️ ' + esc(a) + ': ' + sum.byAlbum[a] + ' 组</span>';
       }).join(" ");
 
       var tableHtml = "";
@@ -1521,7 +1532,7 @@ export const DESKTOP_HTML = String.raw`<!DOCTYPE html>
         });
         var confirmBtnHtml = res.summary.readyUnits > 0
           ? '<button class="btn btn-emerald" style="width:100%;margin-top:14px;padding:12px;font-size:14px;" onclick="runExecute()">✅ 已核对上方预览清单，确认无损归档这 ' + res.summary.readyUnits + ' 组文件（' + fmtBytes(res.summary.bytesToCopy) + '）</button>'
-          : '<div style="margin-top:12px;padding:10px;border-radius:9px;background:rgba(56,189,248,0.12);color:#7dd3fc;font-size:12.5px;text-align:center;">✨ 所选目录内的文件已全部存在于归档库中，无需重复写入。</div>';
+          : '<div style="margin-top:12px;padding:10px;border-radius:9px;background:#EEF6F1;color:#165640;font-size:12.5px;text-align:center;">✨ 所选目录内的文件已全部存在于归档库中，无需重复写入。</div>';
 
         document.getElementById("reportBox").innerHTML =
           renderSummaryHtml(
@@ -2074,7 +2085,7 @@ export const DESKTOP_HTML = String.raw`<!DOCTYPE html>
         }
 
         var miniTags = "";
-        if (item.locationCity) miniTags += '<span class="tag-mini" style="color:#38bdf8;">📍 ' + esc(item.locationCity) + '</span>';
+        if (item.locationCity) miniTags += '<span class="tag-mini" style="color:#1B6B50;font-weight:600;">📍 ' + esc(item.locationCity) + '</span>';
         if (item.album) miniTags += '<span class="tag-mini">🗂️ ' + esc(item.album) + '</span>';
         miniTags += '<span class="tag-mini">' + fmtBytes(item.totalBytes) + '</span>';
 
@@ -2274,16 +2285,16 @@ export const MOBILE_UPLOAD_HTML = String.raw`<!DOCTYPE html>
   <title>LivePair v2.5 — 预览确认 · 全选上传 · 实时百分比进度</title>
   <style>
     :root {
-      --bg: #0b1120;
-      --card: #111827;
-      --card-2: #1e293b;
-      --border: #283548;
-      --text: #f8fafc;
-      --muted: #94a3b8;
-      --brand: #38bdf8;
-      --emerald: #10b981;
-      --gold: #f59e0b;
-      --rose: #f43f5e;
+      --bg: #F7F8F5;
+      --card: #FFFFFF;
+      --card-2: #F0F2EC;
+      --border: #E2E5DD;
+      --text: #191C19;
+      --muted: #6E756E;
+      --brand: #1B6B50;
+      --emerald: #1B6B50;
+      --gold: #B4690E;
+      --rose: #B83A2D;
     }
     * { box-sizing: border-box; }
     body {
@@ -2332,10 +2343,9 @@ export const MOBILE_UPLOAD_HTML = String.raw`<!DOCTYPE html>
       display: inline-block;
       font-size: 11px;
       font-weight: 700;
-      color: #34d399;
-      background: rgba(16, 185, 129, 0.14);
-      border: 1px solid rgba(16, 185, 129, 0.4);
-      padding: 2px 9px;
+      color: #165640;
+      background: #D8EFE5;
+      padding: 3px 10px;
       border-radius: 999px;
       margin-bottom: 6px;
     }
@@ -2345,33 +2355,33 @@ export const MOBILE_UPLOAD_HTML = String.raw`<!DOCTYPE html>
       gap: 11px;
       width: 100%;
       text-align: left;
-      border: 1px solid rgba(255,255,255,0.12);
+      border: 1px solid transparent;
       color: #fff;
-      padding: 13px 14px;
-      border-radius: 13px;
+      padding: 13px 15px;
+      border-radius: 15px;
       margin-top: 10px;
       cursor: pointer;
     }
     .pick-btn-icon { font-size: 23px; flex-shrink: 0; }
     .pick-btn-title { font-weight: 800; font-size: 14.5px; display: block; }
-    .pick-btn-sub { font-size: 11.5px; opacity: 0.88; display: block; margin-top: 2px; line-height: 1.35; }
-    .bg-emerald { background: linear-gradient(135deg, #059669, #0d9488); }
-    .bg-blue { background: linear-gradient(135deg, #0284c7, #2563eb); }
-    .bg-purple { background: linear-gradient(135deg, #6d28d9, #7c3aed); }
+    .pick-btn-sub { font-size: 11.5px; opacity: 0.9; display: block; margin-top: 2px; line-height: 1.35; }
+    .bg-emerald { background: #1B6B50; }
+    .bg-blue { background: #3D5A4C; }
+    .bg-purple { background: #7A543E; }
     .album-box {
       margin-top: 12px;
-      background: #0f172a;
+      background: var(--card-2);
       border: 1px solid var(--border);
-      border-radius: 12px;
-      padding: 10px 12px;
+      border-radius: 13px;
+      padding: 11px 13px;
     }
     .album-input {
       width: 100%;
-      background: #1e293b;
-      border: 1px solid #334155;
-      color: #f8fafc;
+      background: #FFFFFF;
+      border: 1px solid #CBD0C4;
+      color: var(--text);
       padding: 9px 11px;
-      border-radius: 9px;
+      border-radius: 10px;
       font-size: 13.5px;
       margin-top: 6px;
       outline: none;
@@ -2384,17 +2394,17 @@ export const MOBILE_UPLOAD_HTML = String.raw`<!DOCTYPE html>
     }
     .chip {
       border: 1px solid var(--border);
-      background: #111827;
-      color: #cbd5e1;
+      background: #FFFFFF;
+      color: #414842;
       font-size: 11.5px;
-      padding: 3px 9px;
+      padding: 4px 10px;
       border-radius: 999px;
       cursor: pointer;
     }
     .chip.active {
-      border-color: var(--brand);
-      background: rgba(56, 189, 248, 0.16);
-      color: var(--brand);
+      border-color: transparent;
+      background: #D8EFE5;
+      color: #0A3928;
       font-weight: 700;
     }
     /* Staging Preview Grid */
@@ -2409,9 +2419,9 @@ export const MOBILE_UPLOAD_HTML = String.raw`<!DOCTYPE html>
     }
     .q-card {
       position: relative;
-      background: #0f172a;
+      background: #FFFFFF;
       border: 1.5px solid var(--border);
-      border-radius: 10px;
+      border-radius: 11px;
       overflow: hidden;
     }
     .q-card.checked { border-color: var(--emerald); }
@@ -2420,7 +2430,7 @@ export const MOBILE_UPLOAD_HTML = String.raw`<!DOCTYPE html>
       position: relative;
       width: 100%;
       aspect-ratio: 1 / 1;
-      background: #050811;
+      background: #EAECE6;
       display: flex;
       align-items: center;
       justify-content: center;
@@ -2493,7 +2503,7 @@ export const MOBILE_UPLOAD_HTML = String.raw`<!DOCTYPE html>
       white-space: nowrap;
       overflow: hidden;
       text-overflow: ellipsis;
-      color: #cbd5e1;
+      color: #414842;
     }
     /* Real-time Progress Panel */
     .prog-hero {
@@ -2505,7 +2515,7 @@ export const MOBILE_UPLOAD_HTML = String.raw`<!DOCTYPE html>
     }
     .bar-track {
       height: 13px;
-      background: #1e293b;
+      background: #E2E5DD;
       border-radius: 999px;
       overflow: hidden;
       margin: 10px 0 6px;
@@ -2513,12 +2523,12 @@ export const MOBILE_UPLOAD_HTML = String.raw`<!DOCTYPE html>
     .bar-fill {
       height: 100%;
       width: 0%;
-      background: linear-gradient(90deg, #38bdf8, #10b981);
+      background: #1B6B50;
       transition: width 0.08s linear;
     }
     .bar-track-sm {
       height: 6px;
-      background: #1e293b;
+      background: #E2E5DD;
       border-radius: 999px;
       overflow: hidden;
       margin: 6px 0;
@@ -2536,9 +2546,9 @@ export const MOBILE_UPLOAD_HTML = String.raw`<!DOCTYPE html>
       right: 0;
       bottom: 0;
       z-index: 40;
-      background: rgba(15, 23, 42, 0.96);
+      background: rgba(255, 255, 255, 0.96);
       backdrop-filter: blur(12px);
-      border-top: 1px solid #334155;
+      border-top: 1px solid var(--border);
       padding: 10px 14px calc(10px + env(safe-area-inset-bottom, 0px));
       display: none;
     }
@@ -2552,15 +2562,15 @@ export const MOBILE_UPLOAD_HTML = String.raw`<!DOCTYPE html>
     }
     .confirm-btn {
       border: none;
-      background: linear-gradient(135deg, #059669, #10b981);
+      background: #1B6B50;
       color: #fff;
       font-weight: 800;
       font-size: 14.5px;
       padding: 12px 18px;
-      border-radius: 12px;
+      border-radius: 999px;
       cursor: pointer;
       white-space: nowrap;
-      box-shadow: 0 4px 14px rgba(16, 185, 129, 0.35);
+      box-shadow: 0 4px 14px rgba(27, 107, 80, 0.25);
     }
     .confirm-btn:disabled {
       opacity: 0.45;
@@ -2602,12 +2612,12 @@ export const MOBILE_UPLOAD_HTML = String.raw`<!DOCTYPE html>
     <!-- TAB 1: STAGED UPLOAD WITH PREVIEW, CONFIRM & REAL-TIME PERCENTAGE -->
     <div id="mPaneUpload">
       <!-- Native Android APK One-Tap Download Banner (Solves 100-photo browser limit!) -->
-      <div id="apkBannerCard" class="panel" style="border-color:#10b981;background:linear-gradient(135deg,rgba(6,78,59,0.55),#111827);padding:13px 14px;">
-        <div style="font-size:13.5px;font-weight:800;color:#6ee7b7;">🤖 要一次性同步几百/几千张照片？（突破浏览器 100 张上限）</div>
-        <div style="font-size:11.8px;color:#cbd5e1;margin:4px 0 9px;line-height:1.45;">
+      <div id="apkBannerCard" class="panel" style="border-color:#C7E2D2;background:#EEF6F1;padding:13px 14px;">
+        <div style="font-size:13.5px;font-weight:800;color:#165640;">🤖 要一次性同步几百/几千张照片？（突破浏览器 100 张上限）</div>
+        <div style="font-size:11.8px;color:#414842;margin:4px 0 9px;line-height:1.45;">
           安卓浏览器受系统限制单次最多选 100 张。点击下方安装专属 <strong>LivePair 原生安卓客户端（仅 ~60KB · 无广告）</strong>，像百度云/Immich 一样 0.2 秒自动列出整机全部相册并支持后台锁屏百分比同步：
         </div>
-        <a href="/download/LivePair.apk" style="display:block;text-align:center;text-decoration:none;background:#10b981;color:#052e16;font-weight:900;font-size:14px;padding:10px;border-radius:10px;">
+        <a href="/download/LivePair.apk" style="display:block;text-align:center;text-decoration:none;background:#1B6B50;color:#FFFFFF;font-weight:800;font-size:14px;padding:10px;border-radius:999px;">
           ⬇️ 一键下载安装 LivePair.apk 原生客户端
         </a>
       </div>
@@ -2649,7 +2659,7 @@ export const MOBILE_UPLOAD_HTML = String.raw`<!DOCTYPE html>
 
         <!-- Target Album Assignment -->
         <div class="album-box">
-          <div style="font-size:12px;font-weight:700;color:#cbd5e1;">🗂️ 本批归入相册分组（检测到子目录时自动带出，也可手动指定）：</div>
+          <div style="font-size:12px;font-weight:700;color:#414842;">🗂️ 本批归入相册分组（检测到子目录时自动带出，也可手动指定）：</div>
           <input id="albumNameInput" class="album-input" placeholder="留空则默认归入「相机胶卷」（或自动按文件夹名分组）" />
           <div class="chip-row">
             <span class="chip" onclick="setAlbumInput('相机胶卷')">相机胶卷</span>
@@ -2666,9 +2676,9 @@ export const MOBILE_UPLOAD_HTML = String.raw`<!DOCTYPE html>
         <div style="font-size:12.5px;color:var(--brand);font-weight:700;margin-bottom:4px;">🚀 正在高速无损写入电脑硬盘...</div>
         <div id="progPctText" class="prog-hero">0.0%</div>
         <div class="bar-track"><div id="progMainFill" class="bar-fill"></div></div>
-        <div id="progBytesLine" style="font-size:12.5px;color:#e2e8f0;font-weight:600;">0 MB / 0 MB · 计算速度中...</div>
+        <div id="progBytesLine" style="font-size:12.5px;color:#414842;font-weight:600;">0 MB / 0 MB · 计算速度中...</div>
 
-        <div style="margin-top:10px;background:#0f172a;padding:9px 11px;border-radius:10px;text-align:left;">
+        <div style="margin-top:10px;background:var(--card-2);padding:9px 11px;border-radius:10px;text-align:left;">
           <div id="progCurFileLine" style="font-size:11.8px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">准备传输...</div>
           <div class="bar-track-sm"><div id="progSubFill" class="bar-fill-sm"></div></div>
         </div>
@@ -2711,7 +2721,7 @@ export const MOBILE_UPLOAD_HTML = String.raw`<!DOCTYPE html>
         </div>
         <div style="display:flex;gap:6px;margin-bottom:10px;">
           <input id="mVaultSearch" class="album-input" style="margin-top:0;flex:1;" placeholder="搜年份 / 相册 / 城市 / vivo / -截图..." onkeydown="if(event.key==='Enter')loadMobileVault()" />
-          <button class="sm-btn" style="background:#0284c7;border-color:#0284c7;" onclick="loadMobileVault()">搜索</button>
+          <button class="sm-btn" style="background:#1B6B50;border-color:#1B6B50;color:#fff;" onclick="loadMobileVault()">搜索</button>
         </div>
         <div id="mVaultStats" style="font-size:12px;color:var(--muted);margin-bottom:8px;"></div>
         <div id="mVaultGrid" class="preview-grid"></div>
@@ -2723,7 +2733,7 @@ export const MOBILE_UPLOAD_HTML = String.raw`<!DOCTYPE html>
   <div id="stickyConfirmBar" class="sticky-confirm">
     <div class="sticky-inner">
       <div>
-        <div id="stickyTitle" style="font-size:13.5px;font-weight:800;color:#f8fafc;">已勾选 0 个待传文件</div>
+        <div id="stickyTitle" style="font-size:13.5px;font-weight:800;color:#191C19;">已勾选 0 个待传文件</div>
         <div id="stickySub" style="font-size:11.5px;color:var(--muted);">核对无误后点击右侧确认上传</div>
       </div>
       <button id="confirmUploadBtn" class="confirm-btn" onclick="startConfirmedUpload()">🚀 确认上传</button>
@@ -3031,8 +3041,8 @@ export const MOBILE_UPLOAD_HTML = String.raw`<!DOCTYPE html>
       }
 
       document.getElementById("stagingSubInfo").innerHTML =
-        "队列共 <strong>" + totalCnt + "</strong> 个 · 待上传 <strong style='color:#34d399;'>" + checkedCnt + " 个 (" + fmtSize(checkedBytes) + ")</strong>"
-        + (existCnt > 0 ? " · 已自动跳过电脑已存 <strong style='color:#38bdf8;'>" + existCnt + "</strong> 个" : "");
+        "队列共 <strong>" + totalCnt + "</strong> 个 · 待上传 <strong style='color:#1B6B50;'>" + checkedCnt + " 个 (" + fmtSize(checkedBytes) + ")</strong>"
+        + (existCnt > 0 ? " · 已自动跳过电脑已存 <strong style='color:#6E756E;'>" + existCnt + "</strong> 个" : "");
 
       var filters = [
         { k: "all", lbl: "全部 (" + totalCnt + ")" },
@@ -3068,12 +3078,12 @@ export const MOBILE_UPLOAD_HTML = String.raw`<!DOCTYPE html>
         } else if (it.thumbUrl) {
           mediaInner = '<img src="' + it.thumbUrl + '" loading="lazy" />';
         } else {
-          mediaInner = '<div style="font-size:11px;color:#cbd5e1;text-align:center;padding:6px;"><div style="font-size:22px;">' + (it.isVideo ? "🎬" : "🍏") + '</div>' + escHtml(it.ext.toUpperCase() || "RAW") + '</div>';
+          mediaInner = '<div style="font-size:11px;color:#414842;text-align:center;padding:6px;"><div style="font-size:22px;">' + (it.isVideo ? "🎬" : "🍏") + '</div>' + escHtml(it.ext.toUpperCase() || "RAW") + '</div>';
         }
 
         var stateTag = it.existsOnPc
-          ? '<span style="color:#38bdf8;">已存</span>'
-          : (it.isVideo ? '<span style="color:#fbbf24;">🎬 视频</span>' : '<span style="color:#34d399;">原片</span>');
+          ? '<span style="color:#D8EFE5;">已存</span>'
+          : (it.isVideo ? '<span style="color:#fde68a;">🎬 视频</span>' : '<span style="color:#86efac;">原片</span>');
 
         gridHtml += '<div class="q-card ' + (it.checked ? "checked " : "") + (it.existsOnPc && !it.checked ? "exists" : "") + '">'
           + '<div class="q-thumb" onclick="openMobilePreview(\'' + it.uid + '\')">'
@@ -3284,14 +3294,14 @@ export const MOBILE_UPLOAD_HTML = String.raw`<!DOCTYPE html>
         progPanel.style.display = "none";
         receiptEl.style.display = "block";
         receiptEl.innerHTML =
-          "<div style='font-size:16px;font-weight:800;color:#34d399;margin-bottom:6px;'>🎉 上传与无损归档 100% 完成！</div>"
-          + "<div style='font-size:13px;color:#e2e8f0;line-height:1.65;'>"
+          "<div style='font-size:16px;font-weight:800;color:#1B6B50;margin-bottom:6px;'>🎉 上传与无损归档 100% 完成！</div>"
+          + "<div style='font-size:13px;color:#414842;line-height:1.65;'>"
           + "• 本次成功入库：<strong>" + data.archivedCount + " 组</strong>（总体积 " + fmtSize(finishedBytes) + "）<br/>"
           + "• 实况/动态配对：" + (data.summary ? data.summary.livePhotoPairs : 0) + " 组 · 自动防重跳过：" + (data.summary ? data.summary.duplicatesSkipped : 0) + " 组<br/>"
-          + "• 电脑当前累计保存：<strong style='color:#38bdf8;'>" + data.totalVaultItems + " 组原画</strong>"
+          + "• 电脑当前累计保存：<strong style='color:#1B6B50;'>" + data.totalVaultItems + " 组原画</strong>"
           + "</div>"
           + "<div style='display:flex;gap:8px;margin-top:12px;'>"
-          + "<button class='sm-btn' style='flex:1;padding:10px;background:#0284c7;border-color:#0284c7;' onclick=\"switchMobileTab('vault')\">🖼️ 查看电脑已存照片</button>"
+          + "<button class='sm-btn' style='flex:1;padding:10px;background:#1B6B50;border-color:#1B6B50;color:#fff;' onclick=\"switchMobileTab('vault')\">🖼️ 查看电脑已存照片</button>"
           + "<button class='sm-btn' style='flex:1;padding:10px;' onclick=\"document.getElementById('receiptPanel').style.display='none'\">➕ 继续上传下一批</button>"
           + "</div>";
 
@@ -3305,12 +3315,12 @@ export const MOBILE_UPLOAD_HTML = String.raw`<!DOCTYPE html>
         receiptEl.style.display = "block";
         if (err && err.message === "USER_ABORT") {
           receiptEl.innerHTML =
-            "<div style='font-size:14.5px;font-weight:800;color:#fbbf24;'>⏸️ 已暂停上传</div>"
-            + "<div style='font-size:12.5px;color:#cbd5e1;margin-top:4px;'>已完成前 " + finishedCount + " 个文件入库，剩余未传文件仍保留在下方预览清单中，随时可点底部「确认上传」继续。</div>";
+            "<div style='font-size:14.5px;font-weight:800;color:#855100;'>⏸️ 已暂停上传</div>"
+            + "<div style='font-size:12.5px;color:#414842;margin-top:4px;'>已完成前 " + finishedCount + " 个文件入库，剩余未传文件仍保留在下方预览清单中，随时可点底部「确认上传」继续。</div>";
         } else {
           receiptEl.innerHTML =
-            "<div style='font-size:14.5px;font-weight:800;color:#fda4af;'>❌ 上传中断：" + escHtml(err.message) + "</div>"
-            + "<div style='font-size:12.5px;color:#cbd5e1;margin-top:4px;'>已完成的前 " + finishedCount + " 个文件已安全入库，点击底部「确认上传」即可从断点续传剩余文件。</div>";
+            "<div style='font-size:14.5px;font-weight:800;color:#A52E22;'>❌ 上传中断：" + escHtml(err.message) + "</div>"
+            + "<div style='font-size:12.5px;color:#414842;margin-top:4px;'>已完成的前 " + finishedCount + " 个文件已安全入库，点击底部「确认上传」即可从断点续传剩余文件。</div>";
         }
       } finally {
         MSTATE.uploading = false;
@@ -3338,7 +3348,7 @@ export const MOBILE_UPLOAD_HTML = String.raw`<!DOCTYPE html>
           if (it.unitType === "video") {
             inner = '<video src="' + url + '#t=0.1" preload="metadata" muted playsinline></video>';
           } else if (it.ext === ".heic" || it.ext === ".heif") {
-            inner = '<div style="font-size:11px;color:#cbd5e1;text-align:center;">🍏 HEIC<br/>' + escHtml(it.title) + '</div>';
+            inner = '<div style="font-size:11px;color:#414842;text-align:center;">🍏 HEIC<br/>' + escHtml(it.title) + '</div>';
           } else {
             inner = '<img src="' + url + '" loading="lazy" />';
           }

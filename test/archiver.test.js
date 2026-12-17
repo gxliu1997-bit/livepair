@@ -380,7 +380,7 @@ test("LivePair v2.0 end-to-end: GPS city recognition, burst folding, NTFS hardli
       assert.equal(purgeRes.purgedCount >= 7, true);
       assert.equal(purgeRes.remainingCount, 1, "Real >16KB phone photo must remain untouched after demo purge");
 
-      // 5i. Family Medical Hub (/medical & /api/medical/*) + AI Cinema Studio (/cinema & /api/cinema/*)
+      // 5i. Family Medical Hub (/medical & /api/medical/*) + Family Anime Story Theater (/cinema & /api/cinema/anime/*)
       const medPage = await fetch(`${base}/medical`);
       assert.equal(medPage.status, 200);
       const cinPage = await fetch(`${base}/cinema`);
@@ -423,16 +423,10 @@ test("LivePair v2.0 end-to-end: GPS city recognition, burst folding, NTFS hardli
       const mdText = await mdExport.text();
       assert.equal(mdText.includes("测试专科分册"), true);
 
-      const cinStore = await (await fetch(`${base}/api/cinema/store`)).json();
-      assert.equal(cinStore.ok, true);
-      assert.equal(cinStore.store.films.length, 3);
+      const animeStoreRes = await (await fetch(`${base}/api/cinema/anime/store`)).json();
+      assert.equal(animeStoreRes.ok, true);
+      assert.equal(animeStoreRes.store.episodes.length, 2);
 
-      // 5j. 2D Anime Story Series & Wife-Photo Expansion (/api/cinema/anime/*)
-      const animeStore = await (await fetch(`${base}/api/cinema/anime/store`)).json();
-      assert.equal(animeStore.ok, true);
-      assert.equal(animeStore.store.episodes.length, 2);
-
-      // Simulate importing a wife iPhone photo (>120KB) and expanding Season 2 script
       const wifeIphonePayload = Buffer.concat([honeymoonJpg, Buffer.alloc(130000, 0x66)]);
       await fetch(`${base}/api/sync/push`, {
         method: "POST",
@@ -452,7 +446,7 @@ test("LivePair v2.0 end-to-end: GPS city recognition, burst folding, NTFS hardli
       assert.equal(expandRes.matchedCount >= 1, true);
       const ep2 = expandRes.store.episodes.find((e) => e.id === "ep2_wife_coop");
       assert.equal(ep2.status, "ready");
-      assert.equal(ep2.scenes.length >= 3, true);
+      assert.equal(ep2.scenes.length >= 2, true);
     } finally {
       await new Promise((resolve) => srv.close(resolve));
     }

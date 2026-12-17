@@ -3,56 +3,88 @@ export const CINEMA_STUDIO_HTML = String.raw`<!DOCTYPE html>
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>AI 二次元主线动漫剧场 & 家庭影院工作台 — 角色声优配音 · RPG主线任务 · 照片次元破壁</title>
+  <title>家庭动漫故事电影院 — 三角色专属剧情 · 夫妻双人自然配音 · 真实拍立得回忆</title>
   <style>
     :root {
-      --bg: #050811;
-      --panel: #0f172a;
-      --panel-2: #1e293b;
-      --border: #283548;
-      --text: #f8fafc;
-      --muted: #94a3b8;
-      --brand: #38bdf8;
-      --rose: #f472b6;
-      --gold: #fbbf24;
-      --emerald: #10b981;
-      --purple: #a855f7;
+      /* Google Material You 3 — Warm Daylight & Botanical Sage Palette */
+      --bg: #F7F8F5;
+      --surface: #FFFFFF;
+      --surface-low: #F0F2EC;
+      --surface-mid: #EAECE5;
+      --border: #E2E5DD;
+      --border-strong: #CBD0C4;
+
+      --ink: #191C19;
+      --ink-2: #414842;
+      --ink-3: #6E756E;
+
+      --primary: #1B6B50;
+      --primary-hover: #14553F;
+      --primary-soft: #D8EFE5;
+      --primary-on-soft: #0A3928;
+
+      --amber-bg: #FDF1DA;
+      --amber-fg: #855100;
+      --rose-bg: #FCE9E5;
+      --rose-fg: #8F3427;
+
+      --radius-sm: 10px;
+      --radius-md: 16px;
+      --radius-lg: 22px;
+      --shadow-sm: 0 2px 8px rgba(25, 28, 25, 0.05), 0 1px 2px rgba(25, 28, 25, 0.03);
+      --shadow-md: 0 12px 32px rgba(25, 28, 25, 0.09), 0 2px 6px rgba(25, 28, 25, 0.04);
     }
     * { box-sizing: border-box; }
     body {
       margin: 0;
-      background: radial-gradient(circle at 50% 0%, #1a1443 0%, var(--bg) 55%);
-      color: var(--text);
-      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+      background: var(--bg);
+      color: var(--ink);
+      font-family: "Google Sans", "HarmonyOS Sans SC", "PingFang SC", "Microsoft YaHei UI", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
       min-height: 100vh;
+      -webkit-font-smoothing: antialiased;
+      line-height: 1.55;
     }
+    button, input, select, textarea { font-family: inherit; }
     .topbar {
       position: sticky;
       top: 0;
       z-index: 40;
-      background: rgba(5, 8, 17, 0.92);
-      backdrop-filter: blur(14px);
+      background: rgba(247, 248, 245, 0.9);
+      backdrop-filter: blur(16px);
       border-bottom: 1px solid var(--border);
-      padding: 12px 22px;
+    }
+    .topbar-inner {
+      max-width: 1240px;
+      margin: 0 auto;
+      padding: 12px 24px;
       display: flex;
       justify-content: space-between;
       align-items: center;
       flex-wrap: wrap;
-      gap: 12px;
+      gap: 14px;
     }
     .brand {
       display: flex;
       align-items: center;
-      gap: 10px;
-      font-weight: 800;
-      font-size: 18px;
+      gap: 11px;
+    }
+    .brand-mark {
+      width: 38px;
+      height: 38px;
+      border-radius: 12px;
+      background: var(--amber-bg);
+      color: var(--amber-fg);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 19px;
     }
     .btn {
-      border: 1px solid var(--border);
-      background: var(--panel-2);
-      color: var(--text);
-      padding: 8px 14px;
-      border-radius: 10px;
+      border: 1px solid var(--border-strong);
+      background: var(--surface);
+      color: var(--ink);
+      padding: 8px 15px;
+      border-radius: 999px;
       font-size: 13px;
       font-weight: 600;
       cursor: pointer;
@@ -60,45 +92,35 @@ export const CINEMA_STUDIO_HTML = String.raw`<!DOCTYPE html>
       display: inline-flex;
       align-items: center;
       gap: 6px;
-      transition: filter 0.15s, transform 0.12s;
+      transition: background 0.15s, border-color 0.15s;
     }
-    .btn:hover { filter: brightness(1.12); }
+    .btn:hover { background: var(--surface-low); }
     .btn:disabled { opacity: 0.55; cursor: wait; }
-    .btn-sm { padding: 5px 10px; font-size: 12px; border-radius: 8px; }
-    .btn-purple { background: linear-gradient(135deg, #7c3aed, #db2777); border-color: #9333ea; color: #fff; }
-    .btn-brand { background: linear-gradient(135deg, #0284c7, #2563eb); border-color: #0284c7; color: #fff; }
-    .btn-emerald { background: linear-gradient(135deg, #059669, #0d9488); border-color: #059669; color: #fff; }
-    .btn-gold { background: linear-gradient(135deg, #d97706, #db2777); border-color: #f59e0b; color: #fff; }
-    .btn-rose { background: rgba(244, 63, 94, 0.15); border-color: rgba(244, 63, 94, 0.5); color: #fda4af; }
+    .btn-sm { padding: 5px 12px; font-size: 12px; }
+    .btn-primary { background: var(--primary); border-color: var(--primary); color: #fff; }
+    .btn-primary:hover { background: var(--primary-hover); }
+    .btn-amber { background: var(--amber-bg); border-color: #E6CB97; color: var(--amber-fg); }
+    .btn-amber:hover { background: #FAE8C4; }
+    .btn-rose { background: var(--rose-bg); border-color: #F2C6BE; color: var(--rose-fg); }
+
     .container {
-      max-width: 1300px;
+      max-width: 1240px;
       margin: 0 auto;
-      padding: 18px 20px 64px;
+      padding: 20px 24px 64px;
     }
-    .suite-switcher {
-      display: inline-flex;
-      background: rgba(15, 23, 42, 0.9);
-      border: 1px solid var(--border);
-      border-radius: 13px;
-      padding: 4px;
-      gap: 6px;
-      margin-bottom: 16px;
+    .coop-banner {
+      background: var(--surface);
+      border: 1px solid #E9D5B3;
+      border-left: 5px solid #D98A2B;
+      border-radius: var(--radius-md);
+      padding: 14px 18px;
+      margin-bottom: 18px;
+      box-shadow: var(--shadow-sm);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
       flex-wrap: wrap;
-    }
-    .suite-tab {
-      border: none;
-      background: transparent;
-      color: var(--muted);
-      padding: 9px 16px;
-      border-radius: 9px;
-      font-size: 13.5px;
-      font-weight: 700;
-      cursor: pointer;
-    }
-    .suite-tab.active {
-      background: linear-gradient(135deg, #0284c7, #7c3aed);
-      color: #fff;
-      box-shadow: 0 4px 16px rgba(124, 58, 237, 0.35);
+      gap: 12px;
     }
     .film-tabs {
       display: grid;
@@ -107,81 +129,69 @@ export const CINEMA_STUDIO_HTML = String.raw`<!DOCTYPE html>
       margin-bottom: 18px;
     }
     .film-card {
-      background: rgba(15, 23, 42, 0.9);
+      background: var(--surface);
       border: 1.5px solid var(--border);
-      border-radius: 16px;
+      border-radius: var(--radius-md);
       padding: 16px 18px;
       cursor: pointer;
+      box-shadow: var(--shadow-sm);
       transition: transform 0.15s, border-color 0.15s;
       display: flex;
       flex-direction: column;
       justify-content: space-between;
     }
-    .film-card:hover { transform: translateY(-2px); border-color: #475569; }
+    .film-card:hover { transform: translateY(-2px); border-color: var(--border-strong); }
     .film-card.active {
-      border-color: #38bdf8;
-      background: linear-gradient(145deg, rgba(14, 165, 233, 0.18), rgba(88, 28, 135, 0.22), rgba(15, 23, 42, 0.96));
-      box-shadow: 0 10px 28px rgba(56, 189, 248, 0.18);
+      border-color: var(--primary);
+      background: linear-gradient(180deg, #FFFFFF 0%, #F2F8F4 100%);
+      box-shadow: var(--shadow-md);
     }
-    .film-num {
-      font-size: 11px;
-      font-weight: 800;
-      letter-spacing: 0.5px;
+    .film-tag {
+      font-size: 11.5px;
+      font-weight: 700;
       padding: 3px 10px;
       border-radius: 999px;
-      background: rgba(56, 189, 248, 0.18);
-      color: #bae6fd;
+      background: var(--primary-soft);
+      color: var(--primary-on-soft);
       display: inline-block;
     }
-    .film-num.rose {
-      background: rgba(244, 114, 182, 0.2);
-      color: #fbcfe8;
+    .film-tag.rose {
+      background: var(--rose-bg);
+      color: var(--rose-fg);
     }
     .film-title {
       font-size: 17px;
-      font-weight: 800;
+      font-weight: 700;
       margin: 9px 0 5px;
+      color: var(--ink);
     }
     .film-sub {
-      font-size: 12.4px;
-      color: var(--muted);
-      line-height: 1.48;
+      font-size: 12.5px;
+      color: var(--ink-3);
       margin-bottom: 12px;
     }
     .film-meta {
-      font-size: 11.8px;
-      color: #cbd5e1;
+      font-size: 12px;
+      color: var(--ink-2);
       display: flex;
       justify-content: space-between;
       align-items: center;
-      border-top: 1px solid rgba(40, 53, 72, 0.55);
+      border-top: 1px solid var(--border);
       padding-top: 9px;
       gap: 8px;
       flex-wrap: wrap;
     }
-    .wife-coop-banner {
-      background: linear-gradient(135deg, rgba(131, 24, 67, 0.45), rgba(49, 46, 129, 0.55));
-      border: 1px solid rgba(244, 114, 182, 0.55);
-      border-radius: 15px;
-      padding: 14px 18px;
-      margin-bottom: 18px;
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      flex-wrap: wrap;
-      gap: 12px;
-    }
     .theater-wrap {
-      background: #03060c;
-      border: 1px solid #283548;
-      border-radius: 18px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
       overflow: hidden;
-      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.65);
-      margin-bottom: 24px;
+      box-shadow: var(--shadow-md);
+      margin-bottom: 26px;
     }
     .theater-bar {
-      padding: 12px 18px;
-      background: rgba(15, 23, 42, 0.95);
+      padding: 12px 20px;
+      background: var(--surface);
       border-bottom: 1px solid var(--border);
       display: flex;
       justify-content: space-between;
@@ -194,7 +204,7 @@ export const CINEMA_STUDIO_HTML = String.raw`<!DOCTYPE html>
       width: 100%;
       aspect-ratio: 16 / 9;
       max-height: 72vh;
-      background: #000;
+      background: #05060a;
       display: flex;
       align-items: center;
       justify-content: center;
@@ -211,107 +221,50 @@ export const CINEMA_STUDIO_HTML = String.raw`<!DOCTYPE html>
       position: absolute;
       inset: 0;
       overflow: hidden;
-      background: #070d19;
+      background: #080a10;
+      color: #fff;
     }
-    .live-bg-blur {
+    .live-bg-img {
       position: absolute;
-      inset: -30px;
-      background-size: cover;
-      background-position: center;
-      filter: blur(26px) brightness(0.42);
-      transform: scale(1.1);
-    }
-    .live-fg-img {
-      position: absolute;
-      inset: 22px 48px 150px;
-      width: calc(100% - 96px);
-      height: calc(100% - 172px);
-      object-fit: contain;
-      image-orientation: from-image;
-      filter: drop-shadow(0 16px 36px rgba(0,0,0,0.75));
-      animation: kbZoomIn 5.5s ease-out forwards;
-    }
-    @keyframes kbZoomIn {
-      from { transform: scale(1.0); }
-      to { transform: scale(1.07); }
-    }
-    .vn-quest-box {
-      position: absolute;
-      top: 20px;
-      left: 24px;
-      background: rgba(8, 13, 27, 0.86);
-      border: 1.5px solid rgba(56, 189, 248, 0.78);
-      border-left: 6px solid #38bdf8;
-      border-radius: 12px;
-      padding: 8px 15px;
-      max-width: 440px;
-      box-shadow: 0 8px 24px rgba(0,0,0,0.55);
-    }
-    .vn-unlock-toast {
-      position: absolute;
-      top: 20px;
-      right: 24px;
-      background: linear-gradient(135deg, rgba(45, 30, 8, 0.92), rgba(20, 25, 45, 0.92));
-      border: 1.5px solid #fbbf24;
-      border-radius: 12px;
-      padding: 8px 15px;
-      color: #fef3c7;
-      font-size: 13px;
-      font-weight: 700;
-      box-shadow: 0 8px 24px rgba(0,0,0,0.55);
-    }
-    .vn-dialogue-bar {
-      position: absolute;
-      left: 36px;
-      right: 36px;
-      bottom: 18px;
-      min-height: 122px;
-      background: rgba(7, 11, 24, 0.9);
-      border: 1.5px solid rgba(56, 189, 248, 0.75);
-      border-radius: 16px;
-      padding: 14px 20px;
-      display: flex;
-      gap: 16px;
-      align-items: center;
-      box-shadow: 0 14px 36px rgba(0,0,0,0.75);
-    }
-    .vn-avatar {
-      width: 84px;
-      height: 84px;
-      border-radius: 50%;
-      border: 2.5px solid #38bdf8;
+      inset: 0;
+      width: 100%;
+      height: 100%;
       object-fit: cover;
-      flex-shrink: 0;
-      background: #0f172a;
+      animation: gentleDrift 6s ease-out forwards;
+    }
+    @keyframes gentleDrift {
+      from { transform: scale(1.0); }
+      to { transform: scale(1.06); }
     }
     .slide-list {
       display: grid;
-      grid-template-columns: repeat(auto-fill, minmax(340px, 1fr));
-      gap: 12px;
+      grid-template-columns: repeat(auto-fill, minmax(350px, 1fr));
+      gap: 14px;
     }
     .slide-card {
-      background: rgba(15, 23, 42, 0.93);
+      background: var(--surface);
       border: 1px solid var(--border);
-      border-radius: 14px;
-      padding: 12px;
+      border-radius: var(--radius-md);
+      padding: 13px;
+      box-shadow: var(--shadow-sm);
       display: flex;
       gap: 12px;
       align-items: flex-start;
     }
     .slide-thumb {
-      width: 96px;
-      height: 96px;
-      border-radius: 10px;
+      width: 100px;
+      height: 100px;
+      border-radius: 12px;
       overflow: hidden;
-      background: #050811;
-      border: 1px solid #334155;
+      background: var(--surface-low);
+      border: 1px solid var(--border-strong);
       flex-shrink: 0;
       display: flex;
       flex-direction: column;
       align-items: center;
       justify-content: center;
       font-size: 11.5px;
-      color: var(--gold);
+      color: var(--ink-2);
       text-align: center;
       position: relative;
     }
@@ -322,25 +275,25 @@ export const CINEMA_STUDIO_HTML = String.raw`<!DOCTYPE html>
       image-orientation: from-image;
     }
     .input, .select, .textarea {
-      background: #070c18;
-      border: 1px solid var(--border);
-      color: var(--text);
-      padding: 6px 9px;
+      background: var(--bg);
+      border: 1px solid var(--border-strong);
+      color: var(--ink);
+      padding: 6px 10px;
       border-radius: 8px;
-      font-size: 12.2px;
+      font-size: 12.4px;
       width: 100%;
-      font-family: inherit;
     }
     .textarea {
       resize: vertical;
-      min-height: 48px;
-      line-height: 1.45;
+      min-height: 54px;
+      line-height: 1.5;
     }
     .modal-bg {
       position: fixed;
       inset: 0;
       z-index: 80;
-      background: rgba(3, 7, 18, 0.88);
+      background: rgba(25, 28, 25, 0.52);
+      backdrop-filter: blur(4px);
       display: none;
       align-items: center;
       justify-content: center;
@@ -352,25 +305,26 @@ export const CINEMA_STUDIO_HTML = String.raw`<!DOCTYPE html>
       max-width: 920px;
       max-height: 88vh;
       overflow-y: auto;
-      background: var(--panel);
+      background: var(--surface);
       border: 1px solid var(--border);
-      border-radius: 16px;
-      padding: 18px;
+      border-radius: var(--radius-lg);
+      padding: 20px;
+      box-shadow: var(--shadow-md);
     }
     .picker-grid {
       display: grid;
-      grid-template-columns: repeat(auto-fill, minmax(135px, 1fr));
+      grid-template-columns: repeat(auto-fill, minmax(138px, 1fr));
       gap: 10px;
       margin-top: 12px;
     }
     .picker-item {
-      border: 1.5px solid #334155;
+      border: 1.5px solid var(--border);
       border-radius: 10px;
       overflow: hidden;
       cursor: pointer;
-      background: #050811;
+      background: var(--surface-low);
     }
-    .picker-item:hover { border-color: var(--brand); }
+    .picker-item:hover { border-color: var(--primary); }
     .picker-item img {
       width: 100%;
       height: 115px;
@@ -383,74 +337,66 @@ export const CINEMA_STUDIO_HTML = String.raw`<!DOCTYPE html>
       bottom: 24px;
       right: 24px;
       z-index: 120;
-      background: #7c3aed;
+      background: var(--primary);
       color: #fff;
-      padding: 11px 18px;
-      border-radius: 10px;
+      padding: 12px 20px;
+      border-radius: 999px;
       font-size: 13.5px;
       font-weight: 600;
       display: none;
-      box-shadow: 0 10px 30px rgba(0,0,0,0.5);
+      box-shadow: var(--shadow-md);
     }
   </style>
 </head>
 <body>
   <header class="topbar">
-    <div class="brand">
-      <span style="font-size:22px;">⚔️</span>
-      <span>AI 二次元主线动漫番剧剧场 & 导演工作台</span>
-      <span style="font-size:11.5px;color:#bae6fd;background:rgba(56,189,248,0.16);padding:2px 10px;border-radius:999px;">动漫人物立绘 × RPG主线任务 × 中文声优配音 × 照片次元破壁</span>
-    </div>
-    <div style="display:flex;gap:8px;flex-wrap:wrap;">
-      <a class="btn btn-gold" href="/">📲 去导入老婆手机照片</a>
-      <a class="btn btn-emerald" href="/medical">🏥 家庭病历档案</a>
-      <a class="btn" href="/">🔙 返回相册总库</a>
+    <div class="topbar-inner">
+      <div class="brand">
+        <span class="brand-mark">🎬</span>
+        <div>
+          <div style="font-size:17px;font-weight:700;">家庭动漫故事电影院 & 分镜台词工作台</div>
+          <div style="font-size:11.5px;color:var(--ink-3);">三角色专属手绘剧情 · 夫妻双人自然对话配音 · 真实拍立得回忆同框</div>
+        </div>
+      </div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;">
+        <a class="btn btn-amber" href="/">📲 去导入老婆手机照片</a>
+        <a class="btn" href="/medical">🏥 家庭健康档案</a>
+        <a class="btn" href="/">🔙 返回相册总库</a>
+      </div>
     </div>
   </header>
 
   <main class="container">
-    <!-- Suite Switcher: Default = 2D Anime Story Series, Secondary = Classic Documentary Montage -->
-    <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;">
-      <div class="suite-switcher">
-        <button id="suiteAnimeBtn" class="suite-tab active" onclick="switchSuite('anime')">🌟 二次元主线动漫番剧（带角色声优配音 + RPG任务剧情）</button>
-        <button id="suiteClassicBtn" class="suite-tab" onclick="switchSuite('classic')">🎞️ 经典纪实音乐纪念册（3部 1080p 纯享短片）</button>
-      </div>
-    </div>
-
-    <!-- Wife Photos Expansion Callout (Shown in Anime Suite) -->
-    <div id="wifeExpandBanner" class="wife-coop-banner">
+    <div class="coop-banner">
       <div>
-        <div style="font-size:14.5px;font-weight:800;color:#fbcfe8;">💞 第二季双人副本预告 · 支持随时导入老婆照片无缝续写更新！</div>
-        <div style="font-size:12.4px;color:#e2e8f0;margin-top:3px;">
-          第一季已根据你目前上传的照片完成动漫化剧情编排与中文声优配音成片；等你后面把老婆手机里的照片导入相册总库后，点击右侧按钮即可一键融合双视角照片生成第二季完整动漫番剧！
+        <div style="font-size:14.5px;font-weight:700;color:var(--amber-fg);">🎞️ 支持后续导入老婆手机相册，一键续写双人番外故事</div>
+        <div style="font-size:12.5px;color:var(--ink-2);margin-top:2px;">
+          正片已围绕「求学岁月 ➔ 陶艺恋爱与厦门看海吃海鲜 ➔ 红底领证与草坪婚礼 ➔ 泰国普吉岛与曼谷坐摩的逛夜市 ➔ 宝贝降临」生成夫妻双人配音动漫电影；后面导入老婆照片后点右侧按钮即可一键融合更新。
         </div>
       </div>
       <div style="display:flex;gap:8px;flex-wrap:wrap;">
-        <a class="btn btn-sm" href="/">📲 扫码/无线导入老婆照片</a>
-        <button id="expandWifeBtn" class="btn btn-sm btn-gold" onclick="expandWifeAnimeSeason()">✨ 已导入老婆照片？一键融合并合成第二季动漫大片</button>
+        <button id="expandWifeBtn" class="btn btn-sm btn-primary" onclick="expandWifeAnimeSeason()">✨ 已导入老婆新照片？一键融合生成番外成片</button>
       </div>
     </div>
 
-    <!-- Episode / Film Selector Cards -->
     <div id="filmTabs" class="film-tabs"></div>
 
-    <!-- Main 16:9 Cinema Stage -->
     <div class="theater-wrap">
       <div class="theater-bar">
         <div>
-          <strong id="nowPlayingTitle" style="font-size:16px;">正在加载动漫番剧...</strong>
-          <span id="nowPlayingMeta" style="font-size:12px;color:var(--muted);margin-left:10px;"></span>
+          <strong id="nowPlayingTitle" style="font-size:15.5px;">正在加载动漫故事电影...</strong>
+          <span id="nowPlayingMeta" style="font-size:12px;color:var(--ink-3);margin-left:10px;"></span>
         </div>
         <div style="display:flex;gap:8px;flex-wrap:wrap;">
-          <button class="btn btn-sm btn-brand" id="modeMp4Btn" onclick="setPlayMode('mp4')">🎬 播放 1080p 声优配音成片</button>
-          <button class="btn btn-sm" id="modeLiveBtn" onclick="setPlayMode('live')">🎮 网页 RPG 视觉小说预览</button>
-          <a id="downloadMp4Btn" class="btn btn-sm btn-emerald" href="#" download>📥 下载 1080p MP4 (发微信/投屏电视)</a>
-          <button class="btn btn-sm btn-purple" id="rerenderBtn" onclick="triggerRerender()">⚡ 重新配音并合成 1080p MP4</button>
+          <button class="btn btn-sm btn-primary" id="modeMp4Btn" onclick="setPlayMode('mp4')">🎬 播放 1080p 动漫电影成片</button>
+          <button class="btn btn-sm" id="modeLiveBtn" onclick="setPlayMode('live')">🖼️ 分镜画幅快速预览</button>
+          <a id="downloadMp4Btn" class="btn btn-sm btn-amber" href="#" download>📥 下载 MP4 (发微信/投屏电视)</a>
+          <button class="btn btn-sm" id="rerenderBtn" onclick="triggerRerender()">🔄 重新配音并合成 1080p MP4</button>
         </div>
       </div>
 
-      <div id="renderProgBanner" style="display:none;padding:11px 18px;background:#1e1b4b;border-bottom:1px solid #4c1d95;font-size:13px;color:#e9d5ff;">
-        <span id="renderProgText">⚡ 正在后台录制中文角色声优配音、渲染二次元动漫破壁转场与王道弦乐 BGM...</span>
+      <div id="renderProgBanner" style="display:none;padding:10px 20px;background:var(--primary-soft);border-bottom:1px solid #B7DEC9;font-size:13px;color:var(--primary-on-soft);font-weight:600;">
+        <span id="renderProgText">正在后台录制夫妻双人自然对话配音并合成 1080p 宽银幕动漫电影...</span>
       </div>
 
       <div class="screen-stage">
@@ -459,34 +405,32 @@ export const CINEMA_STUDIO_HTML = String.raw`<!DOCTYPE html>
       </div>
     </div>
 
-    <!-- Editable Director Storyboard -->
-    <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;margin-bottom:12px;">
+    <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;margin-bottom:14px;">
       <div>
-        <strong id="editorHeading" style="font-size:16.5px;">🎮 动漫剧本 · 主线任务 HUD · 角色声优台词编辑器</strong>
-        <div id="editorSubheading" style="font-size:12.2px;color:var(--muted);margin-top:2px;">
-          随时修改每个镜头的角色名字、主线任务标题、成就弹窗或配音台词，保存后点「重新配音并合成 1080p MP4」即可自动重录语音生成新番剧！
+        <strong style="font-size:16px;">✍️ 动漫故事分镜 · 夫妻双人台词 · 同框拍立得照片编辑器</strong>
+        <div style="font-size:12.3px;color:var(--ink-3);margin-top:2px;">
+          可随时修改每一幕的叙述人（老公男声 / 老婆女声）、动态氛围（飘落银杏 / 樱花 / 海浪星芒 / 夜市暖灯）、拍立得相纸手写注记与台词，保存后点「重新配音并合成」即可更新成片。
         </div>
       </div>
       <div style="display:flex;gap:8px;flex-wrap:wrap;">
-        <button class="btn btn-sm" onclick="addChapterSlide()">➕ 插入新篇章幕卡</button>
-        <button class="btn btn-sm btn-brand" onclick="openPhotoPicker(-1)">➕ 从相册选图插入破壁剧情镜头</button>
-        <button class="btn btn-sm btn-emerald" onclick="saveCurrentEdits()">💾 保存剧本与台词修改</button>
+        <button class="btn btn-sm" onclick="addChapterSlide()">➕ 插入新章节标题卡</button>
+        <button class="btn btn-sm btn-amber" onclick="openPhotoPicker(-1)">➕ 从相册选图插入新故事幕</button>
+        <button class="btn btn-sm btn-primary" onclick="saveCurrentEdits()">💾 保存台词与分镜修改</button>
       </div>
     </div>
 
     <div id="storyboardGrid" class="slide-list"></div>
   </main>
 
-  <!-- Vault Photo Picker Modal -->
   <div id="pickerModal" class="modal-bg" onclick="if(event.target===this)closePicker()">
     <div class="modal-box">
       <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:10px;">
-        <strong>🖼️ 从家庭相册总库挑选记忆照片（自动生成 2D 动漫彩绘 ➔ 真相破壁转场）</strong>
+        <strong>🖼️ 从家庭相册总库挑选真实记忆照片（将在剧情后半段以白边拍立得相纸温暖同框呈现）</strong>
         <button class="btn btn-sm" onclick="closePicker()">✕ 关闭</button>
       </div>
       <div style="display:flex;gap:8px;">
-        <input id="pickerSearch" class="input" placeholder="输入年份、城市或关键词（如 2026 / 厦门 / 甘孜 / 普吉岛 / 婚礼）..." onkeydown="if(event.key==='Enter')searchVaultPhotos()" />
-        <button class="btn btn-sm btn-brand" onclick="searchVaultPhotos()">🔍 搜索照片</button>
+        <input id="pickerSearch" class="input" placeholder="输入年份、城市或关键词（如 厦门 / 普吉岛 / 曼谷 / 2026 / 东山岛）..." onkeydown="if(event.key==='Enter')searchVaultPhotos()" />
+        <button class="btn btn-sm btn-primary" onclick="searchVaultPhotos()">🔍 搜索照片</button>
       </div>
       <div id="pickerGrid" class="picker-grid"></div>
     </div>
@@ -496,9 +440,7 @@ export const CINEMA_STUDIO_HTML = String.raw`<!DOCTYPE html>
 
   <script>
     var CIN = {
-      suite: "anime", // 'anime' | 'classic'
-      animeEpisodes: [],
-      classicFilms: [],
+      episodes: [],
       activeIdx: 0,
       mode: "mp4",
       liveTimer: null,
@@ -530,94 +472,56 @@ export const CINEMA_STUDIO_HTML = String.raw`<!DOCTYPE html>
       return "/api/media/file?rel=" + encodeURIComponent(relOrAsset);
     }
 
-    async function loadAllStores() {
-      var [aRes, cRes] = await Promise.all([
-        fetch("/api/cinema/anime/store"),
-        fetch("/api/cinema/store")
-      ]);
-      var aJson = await aRes.json();
-      var cJson = await cRes.json();
-      CIN.animeEpisodes = (aJson.store && aJson.store.episodes) || [];
-      CIN.classicFilms = (cJson.store && cJson.store.films) || [];
+    async function loadStore() {
+      var res = await fetch("/api/cinema/anime/store");
+      var j = await res.json();
+      CIN.episodes = (j.store && j.store.episodes) || [];
       renderTabs();
       selectItem(CIN.activeIdx);
     }
 
-    function switchSuite(suite) {
-      stopLivePreview();
-      CIN.suite = suite;
-      CIN.activeIdx = 0;
-      document.getElementById("suiteAnimeBtn").className = "suite-tab " + (suite === "anime" ? "active" : "");
-      document.getElementById("suiteClassicBtn").className = "suite-tab " + (suite === "classic" ? "active" : "");
-      document.getElementById("wifeExpandBanner").style.display = suite === "anime" ? "flex" : "none";
-      renderTabs();
-      selectItem(0);
-    }
-
-    function currentList() {
-      return CIN.suite === "anime" ? CIN.animeEpisodes : CIN.classicFilms;
-    }
-
     function renderTabs() {
-      var list = currentList();
       var html = "";
-      if (CIN.suite === "anime") {
-        for (var i = 0; i < list.length; i++) {
-          var ep = list[i];
-          var mb = ep.mp4SizeBytes ? (ep.mp4SizeBytes / (1024 * 1024)).toFixed(1) + " MB" : "";
-          var scCount = ep.scenes ? ep.scenes.length : 0;
-          var isPendingWife = ep.status === "awaiting_wife_photos" && !ep.mp4Exists;
-          html += '<div class="film-card ' + (CIN.activeIdx === i ? "active" : "") + '" onclick="selectItem(' + i + ')">'
-            + '<div>'
-            + '<span class="film-num ' + (i === 1 ? "rose" : "") + '">' + esc(ep.seasonLabel || ("动漫番剧 #" + (i + 1))) + '</span>'
-            + '<div class="film-title">' + esc(ep.title) + '</div>'
-            + '<div class="film-sub">' + esc(ep.subtitle || "") + '</div>'
-            + '</div>'
-            + '<div class="film-meta">'
-            + '<span>⚔️ ' + scCount + ' 幕剧情分镜 · 中文角色配音</span>'
-            + '<strong>' + (ep.mp4Exists ? "✅ 1080p 番剧成片 (" + mb + ")" : (isPendingWife ? "💞 待导入老婆照片一键生成" : "⚡ 点击合成 MP4")) + '</strong>'
-            + '</div></div>';
-        }
-      } else {
-        var labels = ["经典纯享 01 · 个人纪实篇", "经典纯享 02 · 双人山海篇", "经典纯享 03 · 宝贝成长篇"];
-        for (var j = 0; j < list.length; j++) {
-          var f = list[j];
-          var fmb = f.mp4SizeBytes ? (f.mp4SizeBytes / (1024 * 1024)).toFixed(1) + " MB" : "待渲染";
-          html += '<div class="film-card ' + (CIN.activeIdx === j ? "active" : "") + '" onclick="selectItem(' + j + ')">'
-            + '<div>'
-            + '<span class="film-num">' + esc(labels[j] || ("短片 " + (j + 1))) + '</span>'
-            + '<div class="film-title">' + esc(f.title) + '</div>'
-            + '<div class="film-sub">' + esc(f.subtitle || "") + '</div>'
-            + '</div>'
-            + '<div class="film-meta"><span>🎞️ ' + (f.slides ? f.slides.length : 0) + ' 个镜头</span><strong>' + (f.mp4Exists ? "✅ 1080p MP4 (" + fmb + ")" : "⚡ 点击渲染") + '</strong></div>'
-            + '</div>';
-        }
+      for (var i = 0; i < CIN.episodes.length; i++) {
+        var ep = CIN.episodes[i];
+        var mb = ep.mp4SizeBytes ? (ep.mp4SizeBytes / (1024 * 1024)).toFixed(1) + " MB" : "";
+        var scCount = ep.scenes ? ep.scenes.length : 0;
+        var isPending = ep.status === "awaiting_wife_photos" && !ep.mp4Exists;
+        html += '<div class="film-card ' + (CIN.activeIdx === i ? "active" : "") + '" onclick="selectItem(' + i + ')">'
+          + '<div>'
+          + '<span class="film-tag ' + (i === 1 ? "rose" : "") + '">' + esc(ep.seasonLabel || ("动漫故事 #" + (i + 1))) + '</span>'
+          + '<div class="film-title">' + esc(ep.title) + '</div>'
+          + '<div class="film-sub">' + esc(ep.subtitle || "") + '</div>'
+          + '</div>'
+          + '<div class="film-meta">'
+          + '<span>🎞️ 共 ' + scCount + ' 幕电影分镜 · 夫妻双人自然配音</span>'
+          + '<strong>' + (ep.mp4Exists ? "✅ 1080p 成片已就绪 (" + mb + ")" : (isPending ? "💞 待导入老婆照片一键生成" : "🔄 点击合成 MP4")) + '</strong>'
+          + '</div></div>';
       }
       document.getElementById("filmTabs").innerHTML = html;
     }
 
     function selectItem(idx) {
       stopLivePreview();
-      var list = currentList();
-      if (idx >= list.length) idx = 0;
+      if (idx >= CIN.episodes.length) idx = 0;
       CIN.activeIdx = idx;
       renderTabs();
-      var item = list[idx];
-      if (!item) return;
+      var ep = CIN.episodes[idx];
+      if (!ep) return;
 
-      document.getElementById("nowPlayingTitle").textContent = (CIN.suite === "anime" ? "⚔️ " : "🎬 ") + item.title;
-      document.getElementById("nowPlayingMeta").textContent = "本地路径: vault/" + item.mp4RelPath;
+      document.getElementById("nowPlayingTitle").textContent = "🎬 " + ep.title;
+      document.getElementById("nowPlayingMeta").textContent = "本地文件: vault/" + ep.mp4RelPath;
 
-      var mp4Url = "/api/media/file?rel=" + encodeURIComponent(item.mp4RelPath) + "&v=" + encodeURIComponent(item.mp4UpdatedAt || Date.now());
+      var mp4Url = "/api/media/file?rel=" + encodeURIComponent(ep.mp4RelPath) + "&v=" + encodeURIComponent(ep.mp4UpdatedAt || Date.now());
       var dlBtn = document.getElementById("downloadMp4Btn");
       dlBtn.href = mp4Url;
-      dlBtn.setAttribute("download", item.mp4FileName);
-      dlBtn.style.display = item.mp4Exists ? "inline-flex" : "none";
+      dlBtn.setAttribute("download", ep.mp4FileName);
+      dlBtn.style.display = ep.mp4Exists ? "inline-flex" : "none";
 
-      if (item.mp4Exists && CIN.mode === "mp4") {
+      if (ep.mp4Exists && CIN.mode === "mp4") {
         showMp4Stage(mp4Url);
       } else {
-        setPlayMode(item.mp4Exists ? "mp4" : "live");
+        setPlayMode(ep.mp4Exists ? "mp4" : "live");
       }
       renderStoryboard();
     }
@@ -635,12 +539,12 @@ export const CINEMA_STUDIO_HTML = String.raw`<!DOCTYPE html>
 
     function setPlayMode(m) {
       CIN.mode = m;
-      document.getElementById("modeMp4Btn").className = "btn btn-sm " + (m === "mp4" ? "btn-brand" : "");
-      document.getElementById("modeLiveBtn").className = "btn btn-sm " + (m === "live" ? "btn-brand" : "");
-      var item = currentList()[CIN.activeIdx];
-      if (!item) return;
-      if (m === "mp4" && item.mp4Exists) {
-        var mp4Url = "/api/media/file?rel=" + encodeURIComponent(item.mp4RelPath) + "&v=" + encodeURIComponent(item.mp4UpdatedAt || Date.now());
+      document.getElementById("modeMp4Btn").className = "btn btn-sm " + (m === "mp4" ? "btn-primary" : "");
+      document.getElementById("modeLiveBtn").className = "btn btn-sm " + (m === "live" ? "btn-primary" : "");
+      var ep = CIN.episodes[CIN.activeIdx];
+      if (!ep) return;
+      if (m === "mp4" && ep.mp4Exists) {
+        var mp4Url = "/api/media/file?rel=" + encodeURIComponent(ep.mp4RelPath) + "&v=" + encodeURIComponent(ep.mp4UpdatedAt || Date.now());
         showMp4Stage(mp4Url);
       } else {
         var vid = document.getElementById("mp4Player");
@@ -659,71 +563,38 @@ export const CINEMA_STUDIO_HTML = String.raw`<!DOCTYPE html>
     }
 
     function showLiveSlide() {
-      var item = currentList()[CIN.activeIdx];
-      if (!item) return;
+      var ep = CIN.episodes[CIN.activeIdx];
+      if (!ep || !ep.scenes || !ep.scenes.length) return;
+      var sc = ep.scenes[CIN.liveSlideIdx % ep.scenes.length];
       var stage = document.getElementById("liveStage");
+      var isChapter = sc.kind === "act_card" || sc.kind === "cinema_chapter";
 
-      if (CIN.suite === "anime") {
-        var scenes = item.scenes || [];
-        if (!scenes.length) return;
-        var sc = scenes[CIN.liveSlideIdx % scenes.length];
-        if (sc.kind === "act_card") {
-          var bgUrl = sc.bgArt ? resolveMediaUrl(sc.bgArt) : "";
-          stage.innerHTML = (bgUrl ? '<div class="live-bg-blur" style="background-image:url(\'' + bgUrl + '\')"></div>' : '')
-            + '<div style="position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:36px;background:rgba(5,8,18,0.68);">'
-            + '<div style="font-size:13px;font-weight:800;color:#fbbf24;letter-spacing:1.5px;margin-bottom:12px;">✦ ' + esc(sc.actNum || "") + ' ✦</div>'
-            + '<div style="font-size:34px;font-weight:900;margin-bottom:14px;">' + esc(sc.title || "") + '</div>'
-            + '<div style="font-size:16px;color:#cbd5e1;max-width:720px;">' + esc(sc.questDesc || "") + '</div>'
-            + (item.status === "awaiting_wife_photos" && !item.mp4Exists
-                ? '<button class="btn btn-gold" style="margin-top:22px;" onclick="expandWifeAnimeSeason()">✨ 立即扫描相册融合生成第二季动漫大片</button>'
-                : '')
-            + '</div>';
-        } else {
-          var artOrPhoto = resolveMediaUrl(sc.artFile || sc.relPath || "");
-          var avUrl = resolveMediaUrl(sc.avatar || "avatar_protagonist.jpg");
-          stage.innerHTML = '<div class="live-bg-blur" style="background-image:url(\'' + artOrPhoto + '\')"></div>'
-            + '<img class="live-fg-img" src="' + artOrPhoto + '" />'
-            + (sc.questTitle ? '<div class="vn-quest-box"><div style="font-size:11.5px;color:#fbbf24;font-weight:800;">' + esc(sc.questTag || "⚔️ 主线任务") + (sc.levelBadge ? " · " + esc(sc.levelBadge) : "") + '</div><div style="font-size:14.5px;font-weight:800;margin-top:3px;">' + esc(sc.questTitle) + '</div></div>' : '')
-            + (sc.unlockBanner ? '<div class="vn-unlock-toast">🏆 ' + esc(sc.unlockBanner) + '</div>' : '')
-            + '<div class="vn-dialogue-bar">'
-            + '<img class="vn-avatar" src="' + avUrl + '" />'
-            + '<div style="flex:1;">'
-            + '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:5px;">'
-            + '<span style="background:#0284c7;color:#fff;font-size:12px;font-weight:800;padding:2px 11px;border-radius:999px;">' + esc(sc.speaker || "主角") + '</span>'
-            + '<span style="font-size:12px;color:#7dd3fc;">' + esc(sc.memoryStamp || "") + '</span>'
-            + '</div>'
-            + '<div style="font-size:16.5px;font-weight:700;line-height:1.45;">「' + esc(sc.dialogue || "") + '」</div>'
-            + '</div></div>';
-        }
-        var durA = Math.round(Number(sc.durationSec || 5.2) * 1000);
-        CIN.liveTimer = setTimeout(function() {
-          CIN.liveSlideIdx = (CIN.liveSlideIdx + 1) % scenes.length;
-          showLiveSlide();
-        }, durA);
+      if (isChapter) {
+        var bgUrl = sc.bgArt ? resolveMediaUrl(sc.bgArt) : "";
+        stage.innerHTML = (bgUrl ? '<img class="live-bg-img" style="filter:blur(16px) brightness(0.42);" src="' + bgUrl + '" />' : '')
+          + '<div style="position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:36px;">'
+          + '<div style="font-size:14px;font-weight:700;color:#fde68a;letter-spacing:1.2px;margin-bottom:10px;">' + esc(sc.actNum || "") + '</div>'
+          + '<div style="font-size:34px;font-weight:800;margin-bottom:14px;">' + esc(sc.title || "") + '</div>'
+          + '<div style="font-size:16px;color:#e2e8f0;max-width:700px;">' + esc(sc.questDesc || "") + '</div>'
+          + (ep.status === "awaiting_wife_photos" && !ep.mp4Exists
+              ? '<button class="btn btn-primary" style="margin-top:22px;" onclick="expandWifeAnimeSeason()">✨ 立即扫描相册融合生成番外动漫成片</button>'
+              : '')
+          + '</div>';
       } else {
-        var slides = item.slides || [];
-        if (!slides.length) return;
-        var s = slides[CIN.liveSlideIdx % slides.length];
-        if (s.kind === "chapter") {
-          stage.innerHTML = '<div style="position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:36px;">'
-            + '<div style="font-size:13px;font-weight:800;color:#38bdf8;margin-bottom:12px;">' + esc(s.kicker || "") + '</div>'
-            + '<div style="font-size:34px;font-weight:900;margin-bottom:14px;">' + esc(s.title || "") + '</div>'
-            + '<div style="font-size:16px;color:#cbd5e1;">' + esc(s.subtitle || "") + '</div>'
-            + '</div>';
-        } else {
-          var imgUrl = resolveMediaUrl(s.relPath || "");
-          stage.innerHTML = '<div class="live-bg-blur" style="background-image:url(\'' + imgUrl + '\')"></div>'
-            + '<img class="live-fg-img" style="inset:28px 60px 92px;height:calc(100% - 120px);" src="' + imgUrl + '" />'
-            + '<div style="position:absolute;left:0;right:0;bottom:0;padding:26px;background:linear-gradient(to top,rgba(3,6,14,0.92),transparent);text-align:center;">'
-            + '<div style="font-size:20px;font-weight:800;">' + esc(s.caption || "") + '</div>'
-            + (s.subCaption ? '<div style="font-size:13.5px;color:#7dd3fc;margin-top:4px;">' + esc(s.subCaption) + '</div>' : '')
-            + '</div>';
-        }
-        CIN.liveTimer = setTimeout(function() {
-          CIN.liveSlideIdx = (CIN.liveSlideIdx + 1) % slides.length;
-          showLiveSlide();
-        }, Math.round(Number(s.durationSec || 4.2) * 1000));
+        var artUrl = resolveMediaUrl(sc.pairedAnimeArt || sc.artFile || sc.relPath || "");
+        stage.innerHTML = '<img class="live-bg-img" src="' + artUrl + '" />'
+          + '<div style="position:absolute;top:0;left:0;right:0;height:34px;background:#04050a;"></div>'
+          + '<div style="position:absolute;bottom:0;left:0;right:0;height:34px;background:#04050a;"></div>'
+          + (sc.memoryStamp ? '<div style="position:absolute;top:46px;left:28px;font-size:13px;font-weight:700;text-shadow:0 2px 6px #000;">' + esc(sc.memoryStamp) + '</div>' : '')
+          + '<div style="position:absolute;left:48px;right:48px;bottom:48px;text-align:center;text-shadow:0 2px 10px #000, 0 0 4px #000;">'
+          + '<div style="font-size:19px;font-weight:700;line-height:1.5;">' + esc(sc.dialogue || "") + '</div>'
+          + '</div>';
       }
+
+      CIN.liveTimer = setTimeout(function() {
+        CIN.liveSlideIdx = (CIN.liveSlideIdx + 1) % ep.scenes.length;
+        showLiveSlide();
+      }, Math.round(Number(sc.durationSec || 5.2) * 1000));
     }
 
     function stopLivePreview() {
@@ -734,92 +605,69 @@ export const CINEMA_STUDIO_HTML = String.raw`<!DOCTYPE html>
     }
 
     function renderStoryboard() {
-      var item = currentList()[CIN.activeIdx];
-      if (!item) return;
+      var ep = CIN.episodes[CIN.activeIdx];
+      if (!ep) return;
+      var scenes = ep.scenes || [];
       var html = "";
 
-      if (CIN.suite === "anime") {
-        var scenes = item.scenes || [];
-        for (var i = 0; i < scenes.length; i++) {
-          var sc = scenes[i];
-          if (sc.kind === "act_card") {
-            html += '<div class="slide-card" style="border-color:rgba(251,191,36,0.45);">'
-              + '<div class="slide-thumb">⚔️<br/>篇章幕卡<br/>#' + (i + 1) + '</div>'
-              + '<div style="flex:1;display:flex;flex-direction:column;gap:6px;">'
-              + '<input class="input" value="' + esc(sc.actNum || "") + '" placeholder="篇章编号 (如 ACT I · QUEST 01)" onchange="updateAnimeField(' + i + ',\'actNum\',this.value)" />'
-              + '<input class="input" style="font-weight:700;" value="' + esc(sc.title || "") + '" placeholder="篇章主标题" onchange="updateAnimeField(' + i + ',\'title\',this.value)" />'
-              + '<input class="input" value="' + esc(sc.questDesc || "") + '" placeholder="主线任务说明" onchange="updateAnimeField(' + i + ',\'questDesc\',this.value)" />'
-              + '<div style="display:flex;justify-content:space-between;">'
-              + '<button class="btn btn-sm" onclick="moveScene(' + i + ',-1)">↑ 前移</button>'
-              + '<button class="btn btn-sm" onclick="moveScene(' + i + ',1)">↓ 后移</button>'
-              + '<button class="btn btn-sm btn-rose" onclick="removeScene(' + i + ')">删除</button>'
-              + '</div></div></div>';
-          } else {
-            var tUrl = resolveMediaUrl(sc.relPath || sc.artFile || "");
-            var kindBadge = sc.kind === "memory_portal" ? "次元破壁照片" : "2D动漫原画";
-            html += '<div class="slide-card">'
-              + '<div class="slide-thumb" onclick="openPhotoPicker(' + i + ')" style="cursor:pointer;" title="点击替换此镜头照片">'
-              + '<img src="' + tUrl + '" loading="lazy" />'
-              + '<span style="position:absolute;bottom:0;left:0;right:0;background:rgba(3,7,18,0.82);font-size:10px;color:#7dd3fc;padding:2px 0;">' + kindBadge + ' #' + (i + 1) + '</span>'
-              + '</div>'
-              + '<div style="flex:1;display:flex;flex-direction:column;gap:5px;">'
-              + '<div style="display:flex;gap:5px;">'
-              + '<input class="input" style="width:45%;font-weight:700;" value="' + esc(sc.speaker || "") + '" placeholder="角色名" onchange="updateAnimeField(' + i + ',\'speaker\',this.value)" />'
-              + '<select class="select" style="width:55%;" onchange="updateAnimeField(' + i + ',\'voiceRole\',this.value)">'
-              + '<option value="male"' + (sc.voiceRole !== "fairy" ? " selected" : "") + '>🎙️ 男主青年声优</option>'
-              + '<option value="fairy"' + (sc.voiceRole === "fairy" ? " selected" : "") + '>🧚 星灵少女声优</option>'
-              + '</select>'
-              + '</div>'
-              + '<input class="input" value="' + esc(sc.questTitle || "") + '" placeholder="左上角 RPG 主线任务目标" onchange="updateAnimeField(' + i + ',\'questTitle\',this.value)" />'
-              + '<input class="input" value="' + esc(sc.unlockBanner || "") + '" placeholder="右上角金色成就解锁弹窗 (选填)" onchange="updateAnimeField(' + i + ',\'unlockBanner\',this.value)" />'
-              + '<textarea class="textarea" placeholder="角色声优配音与对话框台词" onchange="updateAnimeField(' + i + ',\'dialogue\',this.value)">' + esc(sc.dialogue || "") + '</textarea>'
-              + '<div style="display:flex;justify-content:space-between;">'
-              + '<button class="btn btn-sm" onclick="openPhotoPicker(' + i + ')">🖼️ 换照片</button>'
-              + '<button class="btn btn-sm" onclick="moveScene(' + i + ',-1)">↑</button>'
-              + '<button class="btn btn-sm" onclick="moveScene(' + i + ',1)">↓</button>'
-              + '<button class="btn btn-sm btn-rose" onclick="removeScene(' + i + ')">✕</button>'
-              + '</div></div></div>';
-          }
-        }
-      } else {
-        var slides = item.slides || [];
-        for (var k = 0; k < slides.length; k++) {
-          var s = slides[k];
-          if (s.kind === "chapter") {
-            html += '<div class="slide-card">'
-              + '<div class="slide-thumb">🎬<br/>章节卡 #' + (k + 1) + '</div>'
-              + '<div style="flex:1;display:flex;flex-direction:column;gap:6px;">'
-              + '<input class="input" value="' + esc(s.kicker || "") + '" onchange="updateClassicField(' + k + ',\'kicker\',this.value)" />'
-              + '<input class="input" style="font-weight:700;" value="' + esc(s.title || "") + '" onchange="updateClassicField(' + k + ',\'title\',this.value)" />'
-              + '<input class="input" value="' + esc(s.subtitle || "") + '" onchange="updateClassicField(' + k + ',\'subtitle\',this.value)" />'
-              + '</div></div>';
-          } else {
-            var cUrl = resolveMediaUrl(s.relPath || "");
-            html += '<div class="slide-card">'
-              + '<div class="slide-thumb" onclick="openPhotoPicker(' + k + ')" style="cursor:pointer;"><img src="' + cUrl + '" loading="lazy" /></div>'
-              + '<div style="flex:1;display:flex;flex-direction:column;gap:6px;">'
-              + '<input class="input" value="' + esc(s.badge || "") + '" onchange="updateClassicField(' + k + ',\'badge\',this.value)" />'
-              + '<input class="input" style="font-weight:700;" value="' + esc(s.caption || "") + '" onchange="updateClassicField(' + k + ',\'caption\',this.value)" />'
-              + '<input class="input" value="' + esc(s.subCaption || "") + '" onchange="updateClassicField(' + k + ',\'subCaption\',this.value)" />'
-              + '</div></div>';
-          }
+      for (var i = 0; i < scenes.length; i++) {
+        var sc = scenes[i];
+        var isChapter = sc.kind === "act_card" || sc.kind === "cinema_chapter";
+        if (isChapter) {
+          html += '<div class="slide-card" style="background:var(--surface-low);">'
+            + '<div class="slide-thumb">🎬<br/>章节幕卡<br/>#' + (i + 1) + '</div>'
+            + '<div style="flex:1;display:flex;flex-direction:column;gap:6px;">'
+            + '<input class="input" value="' + esc(sc.actNum || "") + '" placeholder="章节序号 (如 第一章 · 求学岁月)" onchange="updateField(' + i + ',\'actNum\',this.value)" />'
+            + '<input class="input" style="font-weight:700;" value="' + esc(sc.title || "") + '" placeholder="章节主标题" onchange="updateField(' + i + ',\'title\',this.value)" />'
+            + '<input class="input" value="' + esc(sc.questDesc || "") + '" placeholder="章节导语" onchange="updateField(' + i + ',\'questDesc\',this.value)" />'
+            + '<div style="display:flex;justify-content:space-between;">'
+            + '<button class="btn btn-sm" onclick="moveScene(' + i + ',-1)">↑ 前移</button>'
+            + '<button class="btn btn-sm" onclick="moveScene(' + i + ',1)">↓ 后移</button>'
+            + '<button class="btn btn-sm btn-rose" onclick="removeScene(' + i + ')">删除</button>'
+            + '</div></div></div>';
+        } else {
+          var animeThumb = resolveMediaUrl(sc.pairedAnimeArt || sc.artFile || sc.relPath || "");
+          var isWife = sc.voiceRole === "wife" || sc.voiceRole === "female";
+          var fx = sc.atmosphere || "";
+          html += '<div class="slide-card">'
+            + '<div class="slide-thumb" onclick="openPhotoPicker(' + i + ')" style="cursor:pointer;" title="点击选择或替换同框真实照片">'
+            + '<img src="' + animeThumb + '" loading="lazy" />'
+            + '<span style="position:absolute;bottom:0;left:0;right:0;background:rgba(25,28,25,0.78);color:#fff;font-size:10px;padding:2px 0;">' + (sc.relPath ? "动漫+真图 #" : "纯动漫 #") + (i + 1) + '</span>'
+            + '</div>'
+            + '<div style="flex:1;display:flex;flex-direction:column;gap:5px;">'
+            + '<div style="display:flex;gap:5px;">'
+            + '<select class="select" style="width:52%;font-weight:600;" onchange="updateField(' + i + ',\'voiceRole\',this.value)">'
+            + '<option value="male"' + (!isWife ? " selected" : "") + '>🎙️ 男主叙述 (老公自然男声)</option>'
+            + '<option value="wife"' + (isWife ? " selected" : "") + '>🎙️ 女主叙述 (老婆温柔女声)</option>'
+            + '</select>'
+            + '<select class="select" style="width:48%;" onchange="updateField(' + i + ',\'atmosphere\',this.value)">'
+            + '<option value="ginkgo"' + (fx === "ginkgo" ? " selected" : "") + '>🍂 金秋飘落银杏</option>'
+            + '<option value="sakura"' + (fx === "sakura" ? " selected" : "") + '>🌸 春风漫天花瓣</option>'
+            + '<option value="sea_sparkle"' + (fx === "sea_sparkle" ? " selected" : "") + '>🌊 海岸波光星芒</option>'
+            + '<option value="warm_bokeh"' + (fx === "warm_bokeh" ? " selected" : "") + '>🏮 暖夜灯火散景</option>'
+            + '<option value="snow"' + (fx === "snow" ? " selected" : "") + '>❄️ 高原晨光微雪</option>'
+            + '</select>'
+            + '</div>'
+            + '<input class="input" value="' + esc(sc.polaroidNote || sc.memoryStamp || "") + '" placeholder="拍立得相纸手写回忆注记 (如 2022.10 · 厦门海鲜大排档)" onchange="updateField(' + i + ',\'polaroidNote\',this.value);updateField(' + i + ',\'memoryStamp\',this.value)" />'
+            + '<textarea class="textarea" placeholder="夫妻故事对白 / 旁白台词" onchange="updateField(' + i + ',\'dialogue\',this.value)">' + esc(sc.dialogue || "") + '</textarea>'
+            + '<div style="display:flex;justify-content:space-between;">'
+            + '<button class="btn btn-sm" onclick="openPhotoPicker(' + i + ')">🖼️ 选同框真图</button>'
+            + '<button class="btn btn-sm" onclick="moveScene(' + i + ',-1)">↑</button>'
+            + '<button class="btn btn-sm" onclick="moveScene(' + i + ',1)">↓</button>'
+            + '<button class="btn btn-sm btn-rose" onclick="removeScene(' + i + ')">✕</button>'
+            + '</div></div></div>';
         }
       }
       document.getElementById("storyboardGrid").innerHTML = html;
     }
 
-    function updateAnimeField(idx, field, val) {
-      var ep = CIN.animeEpisodes[CIN.activeIdx];
+    function updateField(idx, field, val) {
+      var ep = CIN.episodes[CIN.activeIdx];
       if (ep && ep.scenes[idx]) ep.scenes[idx][field] = val;
     }
 
-    function updateClassicField(idx, field, val) {
-      var f = CIN.classicFilms[CIN.activeIdx];
-      if (f && f.slides[idx]) f.slides[idx][field] = val;
-    }
-
     function moveScene(idx, delta) {
-      var ep = CIN.animeEpisodes[CIN.activeIdx];
+      var ep = CIN.episodes[CIN.activeIdx];
       if (!ep) return;
       var target = idx + delta;
       if (target < 0 || target >= ep.scenes.length) return;
@@ -830,76 +678,64 @@ export const CINEMA_STUDIO_HTML = String.raw`<!DOCTYPE html>
     }
 
     function removeScene(idx) {
-      var ep = CIN.animeEpisodes[CIN.activeIdx];
+      var ep = CIN.episodes[CIN.activeIdx];
       if (!ep) return;
       ep.scenes.splice(idx, 1);
       renderStoryboard();
     }
 
     function addChapterSlide() {
-      if (CIN.suite === "anime") {
-        var ep = CIN.animeEpisodes[CIN.activeIdx];
-        if (!ep) return;
-        ep.scenes.push({
-          kind: "act_card",
-          actNum: "NEW QUEST · 新篇章",
-          title: "新的冒险章节",
-          questDesc: "填写这一章的主线任务目标",
-          durationSec: 3.4
-        });
-      } else {
-        var f = CIN.classicFilms[CIN.activeIdx];
-        if (!f) return;
-        f.slides.push({ kind: "chapter", kicker: "NEW CHAPTER", title: "新的篇章", subtitle: "", durationSec: 3.5 });
-      }
+      var ep = CIN.episodes[CIN.activeIdx];
+      if (!ep) return;
+      ep.scenes.push({
+        kind: "cinema_chapter",
+        actNum: "新章节",
+        title: "新的故事篇章",
+        questDesc: "写下这一段岁月的导语",
+        durationSec: 3.5
+      });
       renderStoryboard();
-      toast("已插入新篇章幕卡（记得点击保存修改）");
+      toast("已插入新章节标题卡");
     }
 
     async function saveCurrentEdits() {
-      var item = currentList()[CIN.activeIdx];
-      if (!item) return;
-      var url = CIN.suite === "anime" ? "/api/cinema/anime/save" : "/api/cinema/save";
-      var payload = CIN.suite === "anime" ? { episode: item } : { film: item };
-      var res = await fetch(url, {
+      var ep = CIN.episodes[CIN.activeIdx];
+      if (!ep) return;
+      var res = await fetch("/api/cinema/anime/save", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(payload)
+        body: JSON.stringify({ episode: ep })
       });
       var j = await res.json();
       if (j.ok) {
-        toast("💾 剧本与台词已保存！点击上方「重新配音并合成 1080p MP4」即可更新视频。");
+        toast("💾 台词与分镜修改已保存！点击「重新配音并合成」即可更新 MP4。");
       }
     }
 
     async function triggerRerender() {
-      var item = currentList()[CIN.activeIdx];
-      if (!item) return;
+      var ep = CIN.episodes[CIN.activeIdx];
+      if (!ep) return;
       await saveCurrentEdits();
       var btn = document.getElementById("rerenderBtn");
       var banner = document.getElementById("renderProgBanner");
       var txt = document.getElementById("renderProgText");
       btn.disabled = true;
       banner.style.display = "block";
-      txt.textContent = CIN.suite === "anime"
-        ? "⚡ 正在录制中文角色声优配音、绘制照片二次元动漫彩绘破壁转场并合成 1080p《" + item.title + "》（约需 40~75 秒）..."
-        : "⚡ 正在合成 1080p《" + item.title + "》（约需 25~35 秒）...";
+      txt.textContent = "🎬 正在录制修改后的夫妻双人对话语音并渲染 1080p《" + ep.title + "》（未改动台词自动走本地缓存加速）...";
 
       try {
-        var url = CIN.suite === "anime" ? "/api/cinema/anime/render" : "/api/cinema/render";
-        var payload = CIN.suite === "anime" ? { episodeId: item.id } : { filmId: item.id };
-        var res = await fetch(url, {
+        var res = await fetch("/api/cinema/anime/render", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify(payload)
+          body: JSON.stringify({ episodeId: ep.id })
         });
         var j = await res.json();
-        if (!j.ok) throw new Error(j.error || "渲染失败");
-        toast("🎉 1080p 动漫大片配音与渲染全部完成！");
-        await loadAllStores();
+        if (!j.ok) throw new Error(j.error || "合成失败");
+        toast("🎉 1080p 动漫故事电影更新完成！");
+        await loadStore();
         setPlayMode("mp4");
       } catch (e) {
-        toast("渲染提示: " + e.message);
+        toast("合成提示: " + e.message);
       } finally {
         btn.disabled = false;
         banner.style.display = "none";
@@ -912,7 +748,7 @@ export const CINEMA_STUDIO_HTML = String.raw`<!DOCTYPE html>
       var txt = document.getElementById("renderProgText");
       btn.disabled = true;
       banner.style.display = "block";
-      txt.textContent = "💞 正在扫描相册总库中的老婆/苹果/双人照片，自动编排第二季双人动漫剧情、录制角色声优配音并合成 1080p MP4（约需 45~75 秒）...";
+      txt.textContent = "💞 正在扫描相册中的老婆/苹果/双人照片，自动编排夫妻双人对白番外剧本并合成 1080p 动漫电影...";
 
       try {
         var res = await fetch("/api/cinema/anime/expand-wife", {
@@ -921,11 +757,10 @@ export const CINEMA_STUDIO_HTML = String.raw`<!DOCTYPE html>
           body: JSON.stringify({ autoRender: true })
         });
         var j = await res.json();
-        if (!j.ok) throw new Error(j.error || "融合更新失败");
-        toast("🎉 已融合 " + j.matchedCount + " 张照片并合成第二季《双人副本》1080p 动漫番剧！");
-        CIN.suite = "anime";
+        if (!j.ok) throw new Error(j.error || "融合失败");
+        toast("🎉 已融合 " + j.matchedCount + " 张照片并生成双人番外篇 1080p 动漫电影！");
         CIN.activeIdx = 1;
-        await loadAllStores();
+        await loadStore();
         setPlayMode("mp4");
       } catch (e) {
         toast("更新提示: " + e.message);
@@ -960,47 +795,40 @@ export const CINEMA_STUDIO_HTML = String.raw`<!DOCTYPE html>
         var badge = ((it.displayTime || "").slice(0, 10) + (it.locationCity ? " · " + it.locationCity : "")).trim();
         html += '<div class="picker-item" data-rel="' + esc(it.primaryRelPath) + '" data-badge="' + esc(badge) + '" onclick="pickVaultPhoto(this.getAttribute(\'data-rel\'), this.getAttribute(\'data-badge\'))">'
           + '<img src="' + url + '" loading="lazy" />'
-          + '<div style="padding:4px 6px;font-size:11px;color:#cbd5e1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">' + esc(badge || it.title) + '</div>'
+          + '<div style="padding:4px 6px;font-size:11px;color:var(--ink-2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">' + esc(badge || it.title) + '</div>'
           + '</div>';
       }
-      document.getElementById("pickerGrid").innerHTML = html || '<div style="padding:20px;color:#94a3b8;">未找到匹配照片</div>';
+      document.getElementById("pickerGrid").innerHTML = html || '<div style="padding:20px;color:var(--ink-3);">未找到匹配照片</div>';
     }
 
     function pickVaultPhoto(rel, badge) {
-      var item = currentList()[CIN.activeIdx];
-      if (!item) return;
-      if (CIN.suite === "anime") {
-        if (CIN.pickerTargetSlideIdx >= 0 && item.scenes[CIN.pickerTargetSlideIdx]) {
-          item.scenes[CIN.pickerTargetSlideIdx].kind = "memory_portal";
-          item.scenes[CIN.pickerTargetSlideIdx].relPath = rel;
-          delete item.scenes[CIN.pickerTargetSlideIdx].artFile;
-          if (badge) item.scenes[CIN.pickerTargetSlideIdx].memoryStamp = badge;
-        } else {
-          item.scenes.splice(Math.max(0, item.scenes.length - 1), 0, {
-            kind: "memory_portal",
-            relPath: rel,
-            avatar: "avatar_protagonist.jpg",
-            voiceRole: "male",
-            speaker: "主角旁白",
-            questTag: "⚔️ 新增记忆支线",
-            questTitle: "珍藏新的冒险回忆碎片",
-            memoryStamp: badge || "美好瞬间",
-            dialogue: "写下这一幕的角色剧情台词，点击重新合成即可自动配音并生成动漫破壁镜头！"
-          });
+      var ep = CIN.episodes[CIN.activeIdx];
+      if (!ep) return;
+      if (CIN.pickerTargetSlideIdx >= 0 && ep.scenes[CIN.pickerTargetSlideIdx]) {
+        ep.scenes[CIN.pickerTargetSlideIdx].kind = "cinema_story_echo";
+        ep.scenes[CIN.pickerTargetSlideIdx].relPath = rel;
+        if (badge) {
+          ep.scenes[CIN.pickerTargetSlideIdx].memoryStamp = badge;
+          ep.scenes[CIN.pickerTargetSlideIdx].polaroidNote = badge;
         }
       } else {
-        if (CIN.pickerTargetSlideIdx >= 0 && item.slides[CIN.pickerTargetSlideIdx]) {
-          item.slides[CIN.pickerTargetSlideIdx].relPath = rel;
-        } else {
-          item.slides.push({ kind: "photo", relPath: rel, badge: badge || "", caption: "新的温暖记忆", subCaption: "", durationSec: 4.5 });
-        }
+        ep.scenes.push({
+          kind: "cinema_story_echo",
+          pairedAnimeArt: "story_11_lawn_wedding.jpg",
+          relPath: rel,
+          voiceRole: "wife",
+          atmosphere: "warm_bokeh",
+          memoryStamp: badge || "温暖回忆",
+          polaroidNote: badge || "温暖回忆",
+          dialogue: "写下这张照片背后的故事台词，保存后点击「重新配音并合成」即可自动配音成片。"
+        });
       }
       closePicker();
       renderStoryboard();
-      toast("🖼️ 已选入照片！保存并点击「重新配音并合成 1080p MP4」即可生成动漫破壁镜头。");
+      toast("🖼️ 已关联真实照片！保存并重新合成即可在片中呈现同框拍立得。");
     }
 
-    loadAllStores();
+    loadStore();
   </script>
 </body>
 </html>`;
