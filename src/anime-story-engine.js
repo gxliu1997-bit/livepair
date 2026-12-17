@@ -8,7 +8,7 @@ import { fileURLToPath } from "node:url";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const PROJECT_ROOT = path.resolve(__dirname, "..");
-const ANIME_STORY_EXE = path.join(PROJECT_ROOT, "tools", "animestory.exe");
+const ANIME_2D_EXE = path.join(PROJECT_ROOT, "tools", "anime2d.exe");
 const PORTABLE_FFMPEG = "E:/agy/.toolchains/ffmpeg/bin/ffmpeg.exe";
 const PORTABLE_FFPROBE = "E:/agy/.toolchains/ffmpeg/bin/ffprobe.exe";
 const MSEDGE_TTS_PKG = "E:/agy/.toolchains/tts/package.json";
@@ -27,29 +27,29 @@ export function resolveFfprobeBin() {
 export const GENERIC_ANIME_EPISODES = [
   {
     id: "ep1_family_anime_movie",
-    mp4FileName: "01_我们的故事_一家三口动漫电影版.mp4",
-    seasonLabel: "正片 · 三角色专属动漫故事电影 (夫妻双人配音)",
-    title: "《从寒窗少年到三口之家 · 我们的动漫物语》",
-    subtitle: "求学岁月 ➔ 恋爱与厦门看海 ➔ 领证婚礼 ➔ 泰国普吉与曼谷追风 ➔ 宝贝降临",
-    accent: "#f59e0b",
+    mp4FileName: "01_我们的动漫故事_纯享角色动画与片尾真照版.mp4",
+    seasonLabel: "正片 · 三角色 2D 多层动态动画电影 (主线纯动漫 + 片尾真实照片彩蛋)",
+    title: "《从寒窗少年到三口之家 · 我们的动漫故事》",
+    subtitle: "三角色登场 ➔ 成电求学 ➔ 陶艺恋爱与厦门海鲜橘子海 ➔ 领证婚礼 ➔ 泰国普吉与曼谷摩的夜市 ➔ 宝贝爬行与秋日骑行 ➔ 片尾真照回放",
+    accent: "#1B6B50",
     status: "ready",
     scenes: [
       {
-        kind: "cinema_chapter",
-        actNum: "CHAPTER I",
+        mode: "chapter_card",
+        kicker: "OPENING",
         title: "我们的动漫故事",
-        questDesc: "由真实照片与记忆改编的家庭剧场版动画",
-        durationSec: 3.5
+        desc: "三角色多层 2D 动画正片 + 片尾真实记忆彩蛋",
+        durationSec: 3.4
       }
     ]
   },
   {
     id: "ep2_wife_coop",
-    mp4FileName: "02_女主视角番外篇_待导入老婆相册更新.mp4",
-    seasonLabel: "番外续篇 · 待导入老婆手机相册扩充新故事",
-    title: "《她的镜头里 · 更多恋爱与旅行番外篇》",
-    subtitle: "后续导入老婆手机照片后，可一键提取新照片续写男女双视角动漫故事",
-    accent: "#f472b6",
+    mp4FileName: "02_她的镜头里_双人动漫番外篇.mp4",
+    seasonLabel: "番外续篇 · 待导入老婆手机相册扩充新动画与片尾彩蛋",
+    title: "《她的镜头里 · 更多恋爱与旅行动画番外》",
+    subtitle: "后续导入老婆手机照片后，可一键融合扩充双人角色动画与片尾真实记忆彩蛋",
+    accent: "#8F3427",
     status: "awaiting_wife_photos",
     scenes: []
   }
@@ -67,7 +67,7 @@ export function loadAnimeEpisodesStore(vaultDir) {
   }
   if (!store || !Array.isArray(store.episodes) || !store.episodes.length) {
     store = {
-      version: 2,
+      version: 3,
       updatedAt: new Date().toISOString(),
       episodes: JSON.parse(JSON.stringify(GENERIC_ANIME_EPISODES))
     };
@@ -101,7 +101,7 @@ export function saveAnimeEpisodesStore(vaultDir, store) {
   });
   fs.writeFileSync(
     path.join(vaultDir, ANIME_EPISODES_REL),
-    JSON.stringify({ version: 2, updatedAt: new Date().toISOString(), episodes: cleaned }, null, 2),
+    JSON.stringify({ version: 3, updatedAt: new Date().toISOString(), episodes: cleaned }, null, 2),
     "utf8"
   );
 }
@@ -134,16 +134,58 @@ export function probeAudioDurationSec(audioPath) {
 }
 
 /**
- * Natural Conversational Husband & Wife Voice Acting:
- * - Husband ('male' / 'husband'): zh-CN-YunxiNeural (warm, sincere young husband)
- * - Wife ('wife' / 'female'): zh-CN-XiaoxiaoNeural (warm, affectionate, natural young wife)
- * Cached by SHA-256 in <vault>/.livepair/anime-voice-cache/ for instant re-renders & offline resilience!
+ * Extracts 30fps normalized RMS speaking amplitude envelope [0..1] from a 44.1kHz stereo 16-bit PCM WAV file!
+ * Drives frame-accurate speaking animation on the active anime character sprite.
  */
+export function extractVoiceEnvelope30fps(wavPath, totalFrames) {
+  const env = new Array(totalFrames).fill(0);
+  if (!wavPath || !fs.existsSync(wavPath)) return env;
+  try {
+    const buf = fs.readFileSync(wavPath);
+    if (buf.length <= 64) return env;
+    // Find 'data' chunk offset
+    let dataOff = 44;
+    for (let i = 12; i < Math.min(256, buf.length - 8); i++) {
+      if (buf[i] === 0x64 && buf[i + 1] === 0x61 && buf[i + 2] === 0x74 && buf[i + 3] === 0x61) {
+        dataOff = i + 8;
+        break;
+      }
+    }
+    const bytesPerSampleFrame = 4; // 16-bit stereo
+    const samplesPerVideoFrame = Math.floor(44100 / 30); // 1470
+
+    const raw = new Float32Array(totalFrames);
+    for (let f = 0; f < totalFrames; f++) {
+      const startByte = dataOff + f * samplesPerVideoFrame * bytesPerSampleFrame;
+      if (startByte >= buf.length - 4) break;
+      const endByte = Math.min(buf.length - 4, startByte + samplesPerVideoFrame * bytesPerSampleFrame);
+      let sumSq = 0;
+      let count = 0;
+      for (let p = startByte; p < endByte; p += 16) {
+        const s = buf.readInt16LE(p) / 32768.0;
+        sumSq += s * s;
+        count++;
+      }
+      const rms = count > 0 ? Math.sqrt(sumSq / count) : 0;
+      raw[f] = Math.min(1.0, rms / 0.13);
+    }
+    // 3-tap smooth so character motion is supple
+    for (let f = 0; f < totalFrames; f++) {
+      const prev = f > 0 ? raw[f - 1] : raw[f];
+      const next = f + 1 < totalFrames ? raw[f + 1] : raw[f];
+      env[f] = Number(((prev * 0.25 + raw[f] * 0.5 + next * 0.25)).toFixed(3));
+    }
+    return env;
+  } catch {
+    return env;
+  }
+}
+
 export async function synthesizeAnimeVoiceLine(text, voiceRole, outAudioDir, baseName, cacheDir = "") {
   const cleanText = String(text || "").trim();
   if (!cleanText) return null;
 
-  const isWife = voiceRole === "wife" || voiceRole === "female" || voiceRole === "fairy";
+  const isWife = voiceRole === "wife" || voiceRole === "female";
   const voiceName = isWife ? "zh-CN-XiaoxiaoNeural" : "zh-CN-YunxiNeural";
   const cacheHash = crypto.createHash("sha256").update(`${voiceName}::${cleanText}`).digest("hex").slice(0, 20);
   if (cacheDir) {
@@ -182,7 +224,6 @@ export async function synthesizeAnimeVoiceLine(text, voiceRole, outAudioDir, bas
     }
   }
 
-  // Offline .NET System.Speech fallback
   const txtIn = path.join(targetDir, "line.txt");
   const wavOut = path.join(targetDir, "offline.wav");
   fs.writeFileSync(txtIn, cleanText, "utf8");
@@ -211,45 +252,6 @@ export async function synthesizeAnimeVoiceLine(text, voiceRole, outAudioDir, bas
   return null;
 }
 
-/**
- * Ensures 30fps seamless looping atmospheric particle videos exist in <vault>/.livepair/anime-fx/
- * (ginkgo leaves, wedding sakura petals, ocean sun sparkles, warm night-market bokeh, alpine snow)
- */
-async function ensureAtmosphereLoopMp4(vaultDir, fxType) {
-  const valid = ["ginkgo", "sakura", "sea_sparkle", "warm_bokeh", "snow"];
-  if (!fxType || !valid.includes(fxType)) return "";
-
-  const fxDir = path.join(vaultDir, ".livepair", "anime-fx");
-  fs.mkdirSync(fxDir, { recursive: true });
-  const outMp4 = path.join(fxDir, `fx_${fxType}_v2.mp4`);
-  if (fs.existsSync(outMp4) && fs.statSync(outMp4).size > 4096) {
-    return outMp4;
-  }
-
-  const tmpFrames = fs.mkdtempSync(path.join(os.tmpdir(), `fx_${fxType}_`));
-  try {
-    execFileSync(ANIME_STORY_EXE, ["--fx", fxType, tmpFrames, "150"], { timeout: 60000 });
-    await execFileAsync(resolveFfmpegBin(), [
-      "-y",
-      "-framerate", "30",
-      "-i", path.join(tmpFrames, "f_%04d.jpg"),
-      "-vf", "scale=1920:1080:flags=bilinear,format=yuv420p",
-      "-c:v", "libx264",
-      "-preset", "veryfast",
-      "-crf", "21",
-      "-an",
-      outMp4
-    ]);
-    return outMp4;
-  } finally {
-    fs.rmSync(tmpFrames, { recursive: true, force: true });
-  }
-}
-
-/**
- * Pure, warm, emotional Anime Theatrical Film Acoustic Grand Piano & Cello/Strings Score
- * (Joe Hisaishi / Makoto Shinkai warm slice-of-life progression — ZERO jarring game SFX!)
- */
 export function synthesizeAnimeOstAndSfxWav(outWavPath, totalDurationSec) {
   const sampleRate = 44100;
   const totalSamples = Math.max(sampleRate * 5, Math.ceil(totalDurationSec * sampleRate));
@@ -258,16 +260,15 @@ export function synthesizeAnimeOstAndSfxWav(outWavPath, totalDurationSec) {
 
   const m2f = (m) => 440 * Math.pow(2, (m - 69) / 12);
 
-  // Warm nostalgic slice-of-life anime film progression (Cmaj9 -> G/B -> Am9 -> Em7 -> Fmaj7 -> C/E -> Dm9 -> G13)
   const FILM_CHORDS = [
-    [48, 55, 60, 64, 67, 71, 74, 79], // Cmaj9
-    [47, 55, 59, 62, 67, 71, 74, 79], // G/B
-    [45, 52, 57, 60, 64, 69, 72, 76], // Am9
-    [40, 47, 55, 59, 64, 67, 71, 74], // Em7
-    [41, 48, 57, 60, 64, 69, 72, 76], // Fmaj7
-    [40, 48, 55, 60, 64, 67, 72, 76], // C/E
-    [38, 45, 53, 57, 60, 65, 69, 74], // Dm9
-    [43, 50, 55, 59, 62, 67, 71, 74]  // G6/9
+    [48, 55, 60, 64, 67, 71, 74, 79],
+    [47, 55, 59, 62, 67, 71, 74, 79],
+    [45, 52, 57, 60, 64, 69, 72, 76],
+    [40, 47, 55, 59, 64, 67, 71, 74],
+    [41, 48, 57, 60, 64, 69, 72, 76],
+    [40, 48, 55, 60, 64, 67, 72, 76],
+    [38, 45, 53, 57, 60, 65, 69, 74],
+    [43, 50, 55, 59, 62, 67, 71, 74]
   ];
 
   function addPianoNote(startSec, midi, durSec, amp, pan = 0) {
@@ -326,20 +327,15 @@ export function synthesizeAnimeOstAndSfxWav(outWavPath, totalDurationSec) {
   for (let b = 0; b < totalBars; b++) {
     const t0 = b * barSec;
     const c = FILM_CHORDS[b % FILM_CHORDS.length];
-
-    // Warm cello & string pad foundation
     addWarmStrings(t0, c[0], barSec * 1.06, 0.075, -0.2);
     addWarmStrings(t0, c[2], barSec * 1.06, 0.055, 0.22);
     addWarmStrings(t0, c[3], barSec * 1.06, 0.045, -0.12);
 
-    // Gentle rolling acoustic piano accompaniment
     const eighth = barSec / 8;
     for (let s = 0; s < 8; s++) {
       const n = c[arpPattern[s]];
       addPianoNote(t0 + s * eighth, n, eighth * 3.0, s === 0 ? 0.13 : 0.085, (s - 3.5) * 0.1);
     }
-
-    // Tender upper piano motif every 2nd beat
     const melNote = c[melodyContour[b % melodyContour.length]];
     addPianoNote(t0 + eighth * 2, melNote, barSec * 0.55, 0.095, 0.16);
     if (b % 2 === 1) {
@@ -347,7 +343,6 @@ export function synthesizeAnimeOstAndSfxWav(outWavPath, totalDurationSec) {
     }
   }
 
-  // Smooth fade-in (1.4s) & fade-out (3.0s)
   const fi = Math.min(totalSamples, Math.floor(1.4 * sampleRate));
   const fo = Math.min(totalSamples, Math.floor(3.0 * sampleRate));
   for (let i = 0; i < fi; i++) {
@@ -391,336 +386,172 @@ export function synthesizeAnimeOstAndSfxWav(outWavPath, totalDurationSec) {
   return outWavPath;
 }
 
-function buildZoompanExpr(motion, frames) {
-  const d = Math.max(30, frames);
-  const step = (0.075 / d).toFixed(7);
-  if (motion === "zoom_out") {
-    return `scale=3840:2160,zoompan=z='if(eq(on,1),1.085,max(1.002,zoom-${step}))':x='iw/2-(iw/zoom/2)':y='ih/2-(ih/zoom/2)':d=${d}:s=1920x1080:fps=30`;
+function detectNvencSupport(ffmpegBin) {
+  try {
+    const out = execFileSync(ffmpegBin, ["-hide_banner", "-encoders"], { encoding: "utf8", timeout: 5000 });
+    return out.includes("h264_nvenc");
+  } catch {
+    return false;
   }
-  if (motion === "pan_right") {
-    return `scale=3840:2160,zoompan=z='1.075':x='(iw-iw/zoom)*(on/${d})':y='ih/2-(ih/zoom/2)':d=${d}:s=1920x1080:fps=30`;
-  }
-  if (motion === "pan_left") {
-    return `scale=3840:2160,zoompan=z='1.075':x='(iw-iw/zoom)*(1-on/${d})':y='ih/2-(ih/zoom/2)':d=${d}:s=1920x1080:fps=30`;
-  }
-  return `scale=3840:2160,zoompan=z='min(zoom+${step},1.085)':x='iw/2-(iw/zoom/2)':y='ih/2-(ih/zoom/2)':d=${d}:s=1920x1080:fps=30`;
 }
 
 /**
- * Full-HD 1080p 30fps Theatrical Anime Story Film Renderer:
- * - Natural Husband & Wife Dual-Voice Narration & Dialogue
- * - 30fps Living Atmospheric Particle Layers (falling ginkgo, wedding petals, ocean sparkles, Bangkok night bokeh, alpine snow)
- * - Organic 2D Anime Scene -> Untouched Real Photograph Polaroid Keepsake Cross-Dissolves
- * - Zero RPG/game UI clutter, pure theatrical cinema widescreen framing & warm acoustic piano/strings score!
+ * Renders the 30fps Multi-Layer 2D Animated Character Film + Ending Real-Photo Credits Roll!
  */
 export async function renderAnimeEpisodeToMp4(vaultDir, episodeId, onProgress = null) {
   const store = loadAnimeEpisodesStore(vaultDir);
   const ep = store.episodes.find((e) => e.id === episodeId) || store.episodes[0];
   if (!ep) throw new Error(`未找到动漫剧集: ${episodeId}`);
   if (!Array.isArray(ep.scenes) || !ep.scenes.length) {
-    throw new Error("该剧集暂无分镜场景，请先导入素材生成剧本");
+    throw new Error("该剧集暂无动画场景，请先生成剧本");
   }
 
   const ffmpeg = resolveFfmpegBin();
+  const useNvenc = detectNvencSupport(ffmpeg);
   const moviesDir = path.join(vaultDir, MOVIES_DIR_NAME);
   fs.mkdirSync(moviesDir, { recursive: true });
   const animeAssetsDir = path.join(vaultDir, ".livepair", "anime-assets");
 
-  const workDir = fs.mkdtempSync(path.join(os.tmpdir(), `livepair_animefilm_${ep.id}_`));
-  try {
-    const preparedScenes = [];
-    const manifestItems = [];
+  const resolveAsset = (relOrName) => {
+    if (!relOrName) return "";
+    const inAssets = path.join(animeAssetsDir, relOrName);
+    if (fs.existsSync(inAssets)) return inAssets;
+    const inVault = path.resolve(vaultDir, relOrName);
+    if (fs.existsSync(inVault)) return inVault;
+    return "";
+  };
 
-    if (onProgress) onProgress({ pct: 5, message: "正在录制夫妻双人自然对话配音..." });
+  const workDir = fs.mkdtempSync(path.join(os.tmpdir(), `livepair_anime2d_${ep.id}_`));
+  try {
+    if (onProgress) onProgress({ pct: 6, message: "正在录制夫妻双人自然对话配音并提取 30fps 语音口型律动包络..." });
     const voiceRoot = path.join(workDir, "voices");
     const voiceCacheDir = path.join(vaultDir, ".livepair", "anime-voice-cache");
     fs.mkdirSync(voiceRoot, { recursive: true });
 
-    const resolveAsset = (relOrName) => {
-      if (!relOrName) return "";
-      const inAssets = path.join(animeAssetsDir, relOrName);
-      if (fs.existsSync(inAssets)) return inAssets;
-      const inVault = path.resolve(vaultDir, relOrName);
-      if (fs.existsSync(inVault)) return inVault;
-      return "";
-    };
-
-    // Pre-ensure any requested 30fps atmospheric particle loops
-    const fxMap = {};
-    const requestedFx = new Set(ep.scenes.map((s) => s.atmosphere).filter(Boolean));
-    for (const fx of requestedFx) {
-      fxMap[fx] = await ensureAtmosphereLoopMp4(vaultDir, fx);
-    }
+    const animatorScenes = [];
+    const voiceClipPaths = [];
 
     for (let i = 0; i < ep.scenes.length; i++) {
       const sc = ep.scenes[i];
       const tag = String(i).padStart(3, "0");
-      const isChapter = sc.kind === "act_card" || sc.kind === "cinema_chapter";
-      let voicePath = null;
+      const mode = sc.mode || (sc.kind === "cinema_chapter" || sc.kind === "act_card" ? "chapter_card" : "walk_across");
+      const isSilentCard = mode === "chapter_card" || (mode === "ending_real_photo" && !sc.dialogue);
+
+      let rawVoicePath = null;
       let voiceDur = 0;
-
-      if (sc.dialogue && !isChapter) {
-        voicePath = await synthesizeAnimeVoiceLine(sc.dialogue, sc.voiceRole || "male", voiceRoot, `v_${tag}`, voiceCacheDir);
-        voiceDur = voicePath ? probeAudioDurationSec(voicePath) : 0;
+      if (sc.dialogue && !isSilentCard) {
+        rawVoicePath = await synthesizeAnimeVoiceLine(sc.dialogue, sc.voiceRole || "male", voiceRoot, `v_${tag}`, voiceCacheDir);
+        voiceDur = rawVoicePath ? probeAudioDurationSec(rawVoicePath) : 0;
       }
 
-      const hasEchoPhoto = (sc.kind === "memory_portal" || sc.kind === "cinema_story_echo") && !!resolveAsset(sc.relPath);
-      const minDur = isChapter ? Number(sc.durationSec || 3.4) : hasEchoPhoto ? 6.4 : 5.2;
-      const finalDur = Number(Math.max(minDur, voiceDur > 0 ? voiceDur + 1.05 : Number(sc.durationSec || minDur)).toFixed(2));
-      const fxMp4 = sc.atmosphere && fxMap[sc.atmosphere] ? fxMap[sc.atmosphere] : "";
+      const defaultMin = mode === "chapter_card" ? 3.2 : mode === "ending_real_photo" ? 2.9 : mode === "cast_intro" ? 6.5 : 5.4;
+      const finalDur = Number(
+        Math.max(Number(sc.durationSec || defaultMin), voiceDur > 0 ? voiceDur + 0.95 : Number(sc.durationSec || defaultMin)).toFixed(2)
+      );
+      const totalFrames = Math.max(15, Math.round(finalDur * 30));
 
-      if (isChapter) {
-        const outBg = path.join(workDir, `ch_${tag}.jpg`);
-        manifestItems.push({
-          kind: "cinema_chapter",
-          outBg,
-          actNum: sc.actNum || "",
-          title: sc.title || "",
-          questDesc: sc.questDesc || "",
-          bgArtPath: resolveAsset(sc.bgArt || "")
-        });
-        preparedScenes.push({ ...sc, kind: "cinema_chapter", tag, finalDur, voicePath: null, outBg, fxMp4: "" });
-      } else if (!hasEchoPhoto) {
-        const srcAbs = resolveAsset(sc.artFile || sc.pairedAnimeArt || sc.relPath);
-        if (!srcAbs) continue;
-        const outBg = path.join(workDir, `kf_${tag}.jpg`);
-        const outOverlay = path.join(workDir, `ov_${tag}.png`);
-        manifestItems.push({
-          kind: "cinema_anime",
-          srcPath: srcAbs,
-          outBg,
-          outOverlay,
-          dialogue: sc.dialogue || "",
-          memoryStamp: sc.memoryStamp || "",
-          voiceRole: sc.voiceRole || "male"
-        });
-        preparedScenes.push({ ...sc, kind: "cinema_anime", tag, finalDur, voicePath, outBg, outOverlay, fxMp4 });
+      // Build exact-duration 44.1kHz stereo WAV for this scene AND extract 30fps RMS envelope!
+      const vAudioOut = path.join(workDir, `vaud_${tag}.wav`);
+      if (rawVoicePath && fs.existsSync(rawVoicePath)) {
+        await execFileAsync(ffmpeg, [
+          "-y",
+          "-i", rawVoicePath,
+          "-af", `adelay=320|320,apad=whole_dur=${finalDur.toFixed(3)}`,
+          "-t", finalDur.toFixed(3),
+          "-ar", "44100",
+          "-ac", "2",
+          vAudioOut
+        ]);
       } else {
-        const realPhotoAbs = resolveAsset(sc.relPath);
-        const animeArtAbs = resolveAsset(sc.pairedAnimeArt || sc.artFile || "");
-        const outAnimeBg = path.join(workDir, `anm_${tag}.jpg`);
-        const outRealBg = path.join(workDir, `echo_${tag}.jpg`);
-        const outOverlay = path.join(workDir, `ov_${tag}.png`);
-
-        manifestItems.push({
-          kind: "cinema_story_echo",
-          animeArtPath: animeArtAbs,
-          srcPath: realPhotoAbs,
-          polaroidNote: sc.polaroidNote || sc.memoryStamp || "",
-          outAnimeBg,
-          outRealBg,
-          outOverlay,
-          dialogue: sc.dialogue || "",
-          memoryStamp: sc.memoryStamp || "",
-          voiceRole: sc.voiceRole || "male"
-        });
-        preparedScenes.push({
-          ...sc,
-          kind: "cinema_story_echo",
-          tag,
-          finalDur,
-          voicePath,
-          outAnimeBg,
-          outRealBg,
-          outOverlay,
-          fxMp4
-        });
+        await execFileAsync(ffmpeg, [
+          "-y",
+          "-f", "lavfi",
+          "-i", "anullsrc=r=44100:cl=stereo",
+          "-t", finalDur.toFixed(3),
+          vAudioOut
+        ]);
       }
+      voiceClipPaths.push(vAudioOut);
+      const voiceEnv = rawVoicePath ? extractVoiceEnvelope30fps(vAudioOut, totalFrames) : [];
+
+      animatorScenes.push({
+        ...sc,
+        mode,
+        durationSec: finalDur,
+        bgPath: resolveAsset(sc.bg || sc.bgArt || ""),
+        sp1Path: resolveAsset(sc.sp1 || ""),
+        sp2Path: resolveAsset(sc.sp2 || ""),
+        sp3Path: resolveAsset(sc.sp3 || ""),
+        photoPath: resolveAsset(sc.photo || sc.relPath || ""),
+        stamp: sc.stamp || sc.memoryStamp || "",
+        kicker: sc.kicker || sc.actNum || "",
+        title: sc.title || "",
+        desc: sc.desc || sc.questDesc || "",
+        fx: sc.fx || sc.atmosphere || "",
+        voiceEnv
+      });
     }
 
-    if (onProgress) onProgress({ pct: 24, message: "正在绘制宽银幕动漫电影画幅与真实拍立得回忆纪念卡..." });
-    const manifestFile = path.join(workDir, "cinema_anime_manifest.json");
-    fs.writeFileSync(manifestFile, JSON.stringify({ items: manifestItems }), "utf8");
-    execFileSync(ANIME_STORY_EXE, [manifestFile], { encoding: "utf8", timeout: 180000 });
+    const shardCount = Math.min(4, animatorScenes.length);
+    if (onProgress) onProgress({ pct: 32, message: `正在并行启动 ${shardCount} 路 30fps 多层角色与视差动画引擎渲染...` });
 
-    if (onProgress) onProgress({ pct: 35, message: "正在合成 1080p 30fps 动态粒子与电影运镜分镜..." });
-    const clipPaths = new Array(preparedScenes.length);
-    const voiceClipPaths = new Array(preparedScenes.length);
+    const shardMp4s = [];
+    const perShard = Math.ceil(animatorScenes.length / shardCount);
+    const shardJobs = [];
 
-    let cursor = 0;
-    let doneCount = 0;
-    const concurrency = Math.min(4, Math.max(2, Math.floor(os.cpus().length / 3)));
+    for (let s = 0; s < shardCount; s++) {
+      const startScene = s * perShard;
+      const endScene = Math.min(animatorScenes.length, startScene + perShard);
+      if (startScene >= endScene) continue;
 
-    async function worker() {
-      while (cursor < preparedScenes.length) {
-        const idx = cursor++;
-        const s = preparedScenes[idx];
-        const dur = s.finalDur;
-        const frames = Math.round(dur * 30);
-        const fadeOutSt = Math.max(0.5, dur - 0.45).toFixed(2);
-        const clipOut = path.join(workDir, `vclip_${s.tag}.mp4`);
-        const vAudioOut = path.join(workDir, `vaud_${s.tag}.wav`);
-        clipPaths[idx] = clipOut;
-        voiceClipPaths[idx] = vAudioOut;
+      const shardOut = path.join(workDir, `video_shard_${s}.mp4`);
+      const shardSpec = path.join(workDir, `spec_shard_${s}.json`);
+      shardMp4s.push(shardOut);
 
-        if (s.voicePath && fs.existsSync(s.voicePath)) {
-          await execFileAsync(ffmpeg, [
-            "-y",
-            "-i", s.voicePath,
-            "-af", `adelay=360|360,apad=whole_dur=${dur.toFixed(3)}`,
-            "-t", dur.toFixed(3),
-            "-ar", "44100",
-            "-ac", "2",
-            vAudioOut
-          ]);
-        } else {
-          await execFileAsync(ffmpeg, [
-            "-y",
-            "-f", "lavfi",
-            "-i", "anullsrc=r=44100:cl=stereo",
-            "-t", dur.toFixed(3),
-            vAudioOut
-          ]);
-        }
+      fs.writeFileSync(
+        shardSpec,
+        JSON.stringify({
+          ffmpegBin: ffmpeg,
+          outVideoMp4: shardOut,
+          useNvenc: useNvenc && shardCount <= 3,
+          startScene,
+          endScene,
+          scenes: animatorScenes
+        }),
+        "utf8"
+      );
 
-        if (s.kind === "cinema_chapter") {
-          const zp = buildZoompanExpr("zoom_in", frames);
-          await execFileAsync(ffmpeg, [
-            "-y",
-            "-i", s.outBg,
-            "-vf", `${zp},fade=t=in:st=0:d=0.50,fade=t=out:st=${fadeOutSt}:d=0.45,format=yuv420p`,
-            "-t", dur.toFixed(2),
-            "-r", "30",
-            "-c:v", "libx264",
-            "-preset", "veryfast",
-            "-crf", "18",
-            "-an",
-            clipOut
-          ]);
-        } else if (s.kind === "cinema_anime") {
-          const zp = buildZoompanExpr(s.motion || "zoom_in", frames);
-          if (s.fxMp4 && fs.existsSync(s.fxMp4)) {
-            const fc =
-              `[0:v]${zp},format=gbrp[bg];` +
-              `[1:v]trim=duration=${dur.toFixed(2)},setpts=PTS-STARTPTS,format=gbrp[fx];` +
-              `[bg][fx]blend=all_mode=screen:all_opacity=0.38,format=yuv420p[lit];` +
-              `[lit][2:v]overlay=0:0:format=auto,fade=t=in:st=0:d=0.42,fade=t=out:st=${fadeOutSt}:d=0.42,format=yuv420p[v]`;
-            await execFileAsync(ffmpeg, [
-              "-y",
-              "-i", s.outBg,
-              "-stream_loop", "-1", "-t", dur.toFixed(2), "-i", s.fxMp4,
-              "-loop", "1", "-t", dur.toFixed(2), "-i", s.outOverlay,
-              "-filter_complex", fc,
-              "-map", "[v]",
-              "-t", dur.toFixed(2),
-              "-r", "30",
-              "-c:v", "libx264",
-              "-preset", "veryfast",
-              "-crf", "18",
-              "-an",
-              clipOut
-            ]);
-          } else {
-            const fc = `[0:v]${zp}[bg];[bg][1:v]overlay=0:0:format=auto,fade=t=in:st=0:d=0.42,fade=t=out:st=${fadeOutSt}:d=0.42,format=yuv420p[v]`;
-            await execFileAsync(ffmpeg, [
-              "-y",
-              "-i", s.outBg,
-              "-loop", "1", "-t", dur.toFixed(2), "-i", s.outOverlay,
-              "-filter_complex", fc,
-              "-map", "[v]",
-              "-t", dur.toFixed(2),
-              "-r", "30",
-              "-c:v", "libx264",
-              "-preset", "veryfast",
-              "-crf", "18",
-              "-an",
-              clipOut
-            ]);
-          }
-        } else {
-          // CINEMA STORY ECHO: Starts on full-screen living 2D Anime Scene (~58%), then gently reveals untouched Real Polaroid Keepsake (~42%)!
-          const xfadeDur = 0.88;
-          const animePartDur = Math.max(3.2, Math.min(dur - 2.3, dur * 0.58));
-          const realPartDur = dur - animePartDur + xfadeDur;
-          const xfadeOffset = (animePartDur - xfadeDur).toFixed(2);
-          const f1 = Math.ceil(animePartDur * 30) + 6;
-          const f2 = Math.ceil(realPartDur * 30) + 6;
-          const zp1 = buildZoompanExpr(s.motion || "pan_right", f1);
-          const zp2 = buildZoompanExpr("zoom_in", f2);
-
-          if (s.fxMp4 && fs.existsSync(s.fxMp4)) {
-            const fc =
-              `[0:v]${zp1},trim=duration=${animePartDur.toFixed(2)},setpts=PTS-STARTPTS[a];` +
-              `[1:v]${zp2},trim=duration=${realPartDur.toFixed(2)},setpts=PTS-STARTPTS[b];` +
-              `[a][b]xfade=transition=fade:duration=${xfadeDur}:offset=${xfadeOffset},format=gbrp[bg];` +
-              `[2:v]trim=duration=${dur.toFixed(2)},setpts=PTS-STARTPTS,format=gbrp[fx];` +
-              `[bg][fx]blend=all_mode=screen:all_opacity=0.34,format=yuv420p[lit];` +
-              `[lit][3:v]overlay=0:0:format=auto,fade=t=in:st=0:d=0.40,fade=t=out:st=${fadeOutSt}:d=0.42,format=yuv420p[v]`;
-
-            await execFileAsync(ffmpeg, [
-              "-y",
-              "-i", s.outAnimeBg,
-              "-i", s.outRealBg,
-              "-stream_loop", "-1", "-t", dur.toFixed(2), "-i", s.fxMp4,
-              "-loop", "1", "-t", dur.toFixed(2), "-i", s.outOverlay,
-              "-filter_complex", fc,
-              "-map", "[v]",
-              "-t", dur.toFixed(2),
-              "-r", "30",
-              "-c:v", "libx264",
-              "-preset", "veryfast",
-              "-crf", "18",
-              "-an",
-              clipOut
-            ]);
-          } else {
-            const fc =
-              `[0:v]${zp1},trim=duration=${animePartDur.toFixed(2)},setpts=PTS-STARTPTS[a];` +
-              `[1:v]${zp2},trim=duration=${realPartDur.toFixed(2)},setpts=PTS-STARTPTS[b];` +
-              `[a][b]xfade=transition=fade:duration=${xfadeDur}:offset=${xfadeOffset}[bg];` +
-              `[bg][2:v]overlay=0:0:format=auto,fade=t=in:st=0:d=0.40,fade=t=out:st=${fadeOutSt}:d=0.42,format=yuv420p[v]`;
-
-            await execFileAsync(ffmpeg, [
-              "-y",
-              "-i", s.outAnimeBg,
-              "-i", s.outRealBg,
-              "-loop", "1", "-t", dur.toFixed(2), "-i", s.outOverlay,
-              "-filter_complex", fc,
-              "-map", "[v]",
-              "-t", dur.toFixed(2),
-              "-r", "30",
-              "-c:v", "libx264",
-              "-preset", "veryfast",
-              "-crf", "18",
-              "-an",
-              clipOut
-            ]);
-          }
-        }
-
-        doneCount++;
-        if (onProgress) {
-          onProgress({
-            pct: 36 + Math.round((doneCount / preparedScenes.length) * 52),
-            message: `正在渲染动漫电影镜头 (${doneCount}/${preparedScenes.length})...`
-          });
-        }
-      }
+      shardJobs.push(execFileAsync(ANIME_2D_EXE, [shardSpec], { timeout: 300000 }));
     }
 
-    await Promise.all(Array.from({ length: concurrency }, () => worker()));
+    await Promise.all(shardJobs);
 
-    const totalTimelineSec = preparedScenes.reduce((acc, s) => acc + s.finalDur, 0);
-    if (onProgress) onProgress({ pct: 90, message: "正在录制原声钢琴大提琴电影配乐并混音夫妻对话..." });
-    const ostWav = path.join(workDir, "anime_film_ost.wav");
+    const silentVideoMp4 = path.join(workDir, "video_2d_raw.mp4");
+    if (shardMp4s.length === 1) {
+      fs.copyFileSync(shardMp4s[0], silentVideoMp4);
+    } else {
+      const sList = path.join(workDir, "sconcat.txt");
+      fs.writeFileSync(sList, shardMp4s.map((p) => `file '${p.replace(/\\/g, "/")}'`).join("\n"), "utf8");
+      await execFileAsync(ffmpeg, ["-y", "-f", "concat", "-safe", "0", "-i", sList, "-c", "copy", silentVideoMp4]);
+    }
+
+    const totalTimelineSec = animatorScenes.reduce((acc, s) => acc + s.durationSec, 0);
+    if (onProgress) onProgress({ pct: 86, message: "正在合成原声钢琴弦乐电影配乐并混音夫妻双人对话..." });
+
+    const ostWav = path.join(workDir, "ost.wav");
     synthesizeAnimeOstAndSfxWav(ostWav, totalTimelineSec + 1.5);
 
-    const vList = path.join(workDir, "vconcat.txt");
     const aList = path.join(workDir, "aconcat.txt");
-    fs.writeFileSync(vList, clipPaths.map((p) => `file '${p.replace(/\\/g, "/")}'`).join("\n"), "utf8");
     fs.writeFileSync(aList, voiceClipPaths.map((p) => `file '${p.replace(/\\/g, "/")}'`).join("\n"), "utf8");
-
     const fullVoiceWav = path.join(workDir, "full_voice.wav");
     await execFileAsync(ffmpeg, ["-y", "-f", "concat", "-safe", "0", "-i", aList, "-c", "copy", fullVoiceWav]);
 
-    const tmpFinalMp4 = path.join(workDir, "episode_final.mp4");
+    const tmpFinalMp4 = path.join(workDir, "final_movie.mp4");
     const outFinalMp4 = path.join(moviesDir, ep.mp4FileName);
 
     await execFileAsync(ffmpeg, [
       "-y",
-      "-f", "concat",
-      "-safe", "0",
-      "-i", vList,
+      "-i", silentVideoMp4,
       "-i", fullVoiceWav,
       "-i", ostWav,
       "-filter_complex", "[1:a]volume=1.42[vo];[2:a]volume=0.30[bgm];[vo][bgm]amix=inputs=2:duration=first:dropout_transition=0[aout]",
@@ -736,7 +567,7 @@ export async function renderAnimeEpisodeToMp4(vaultDir, episodeId, onProgress = 
     fs.copyFileSync(tmpFinalMp4, outFinalMp4);
     const st = fs.statSync(outFinalMp4);
 
-    if (onProgress) onProgress({ pct: 100, message: "动漫故事电影合成完成！" });
+    if (onProgress) onProgress({ pct: 100, message: "2D 角色动画电影与片尾真实记忆彩蛋合成完成！" });
     return {
       ok: true,
       episodeId: ep.id,
@@ -746,7 +577,7 @@ export async function renderAnimeEpisodeToMp4(vaultDir, episodeId, onProgress = 
       mp4RelPath: `${MOVIES_DIR_NAME}/${ep.mp4FileName}`,
       sizeBytes: st.size,
       durationSec: Math.round(totalTimelineSec),
-      scenesCount: preparedScenes.length
+      scenesCount: animatorScenes.length
     };
   } finally {
     fs.rmSync(workDir, { recursive: true, force: true });
@@ -754,7 +585,8 @@ export async function renderAnimeEpisodeToMp4(vaultDir, episodeId, onProgress = 
 }
 
 /**
- * Auto-expands Wife's Perspective Bonus Film when new wife/iPhone photos are imported into the vault!
+ * Expands Season 2 / Bonus Anime Episode when wife's photos are imported:
+ * Pure 2D character animation scenes first, followed by newly imported real photos ONLY in the ending credits roll!
  */
 export function buildWifeCoopEpisodeFromVault(vaultDir, indexItems = []) {
   const cleanWifeOrCouple = indexItems
@@ -765,66 +597,87 @@ export function buildWifeCoopEpisodeFromVault(vaultDir, indexItems = []) {
       if (it.aiCategory === "screenshots_clutter" || it.aiCategory === "documents_receipts") return false;
       if (String(it.ocrText || "").length > 45) return false;
       if (Number(it.totalBytes || 0) < 110 * 1024) return false;
-      const isIphoneOrWifeAlbum =
+      return (
         /apple|iphone/i.test(`${it.make || ""} ${it.model || ""} ${it.deviceFamily || ""}`) ||
-        /老婆|妻子|爱人|婚|情侣|家庭/i.test(`${it.album || ""} ${it.eventAlbum || ""}`);
-      return isIphoneOrWifeAlbum;
+        /老婆|妻子|爱人|婚|情侣|家庭/i.test(`${it.album || ""} ${it.eventAlbum || ""}`)
+      );
     })
     .sort((a, b) => String(a.displayTime || "").localeCompare(String(b.displayTime || "")));
 
   const sampled = [];
   if (cleanWifeOrCouple.length > 0) {
-    const target = Math.min(14, cleanWifeOrCouple.length);
+    const target = Math.min(8, cleanWifeOrCouple.length);
     const step = cleanWifeOrCouple.length / target;
-    for (let i = 0; i < target; i++) {
-      sampled.push(cleanWifeOrCouple[Math.floor(i * step)]);
-    }
+    for (let i = 0; i < target; i++) sampled.push(cleanWifeOrCouple[Math.floor(i * step)]);
   }
-
-  const animeBackdrops = [
-    "story_05_pottery_date.jpg",
-    "story_07_xiamen_coast.jpg",
-    "story_09_dongshan_sunset.jpg",
-    "story_11_lawn_wedding.jpg",
-    "story_12_phuket_cocktails.jpg",
-    "story_14_bangkok_toast_nightmarket.jpg",
-    "story_18_family_greenway_finale.jpg"
-  ];
 
   const scenes = [
     {
-      kind: "cinema_chapter",
-      actNum: "BONUS STORY · 她的镜头里",
+      mode: "chapter_card",
+      kicker: "番外篇 · 她的视角",
       title: "《她眼中的四季与山海》",
-      questDesc: `已融合新导入的 ${cleanWifeOrCouple.length} 张照片编排双人番外故事`,
-      bgArt: "story_11_lawn_wedding.jpg",
-      durationSec: 3.5
+      desc: "主线纯享 2D 角色动画 + 片尾新导入真实记忆回放",
+      bg: "bg_09_wedding_lawn.jpg",
+      fx: "sakura",
+      durationSec: 3.4
+    },
+    {
+      mode: "walk_across",
+      bg: "bg_06_xiamen_coast.jpg",
+      sp1: "spr_06_couple_xiamen_walk.jpg",
+      startX: 520,
+      endX: 1280,
+      charH: 790,
+      feetY: 1015,
+      fx: "sea_sparkle",
+      voiceRole: "wife",
+      stamp: "她的视角 · 海边漫步",
+      dialogue: "翻开我手机里的相册才发现，原来从刚谈恋爱去海边吹风开始，我就悄悄记录了这么多关于我们的细节。"
+    },
+    {
+      mode: "duo_stage",
+      bg: "bg_10_phuket_sunset.jpg",
+      sp1: "spr_10a_meiqi_cocktail.jpg",
+      sp2: "spr_10b_xin_cocktail.jpg",
+      leftIsWife: true,
+      clink: true,
+      fx: "sea_sparkle",
+      voiceRole: "male",
+      stamp: "双人旅途 · 落日碰杯",
+      dialogue: "走过这么多城市与海岸，最开心的就是每一次碰杯、每一次出发，对面坐着的永远是你。"
+    },
+    {
+      mode: "side_scroll_ride",
+      bg: "bg_15_autumn_greenway.jpg",
+      sp1: "spr_15_family_bike_trailer.jpg",
+      scrollSpeed: 230,
+      charH: 730,
+      feetY: 995,
+      fx: "ginkgo",
+      voiceRole: "wife",
+      stamp: "三口之家 · 追风日常",
+      dialogue: "现在小拖车里又多了咱们的宝贝，接下来就把我们手机里珍藏的真实照片，在片尾一幕幕放出来吧！"
+    },
+    {
+      mode: "chapter_card",
+      kicker: "片尾彩蛋 · 真实记忆回放",
+      title: "动画背后的真实瞬间",
+      desc: `已收录新导入相册中的 ${sampled.length} 张精选真实原片`,
+      bg: "bg_00_intro_sky_meadow.jpg",
+      fx: "warm_bokeh",
+      durationSec: 3.0
     }
   ];
 
-  const dialoguePairs = [
-    { role: "wife", line: "翻开我手机里的相册才发现，原来从刚在一起那会儿，我就悄悄存下了这么多瞬间。" },
-    { role: "male", line: "哈哈，好多照片我当时都没注意你在拍，现在回看每一张都是最暖的回忆。" },
-    { role: "wife", line: "不管是去海边吹风、去夜市找好吃的，还是周末在家发呆，只要两个人在一块儿就很开心。" },
-    { role: "male", line: "走过这么多城市和山海，最幸运的就是每一次出发和回家，身边都是你。" },
-    { role: "wife", line: "现在又多了咱们的小宝贝，以后我的相册里，大概全都是你们爷俩的笑脸啦。" },
-    { role: "male", line: "那以后换我多给你和宝贝拍，把咱们一家三口的每一年都拍成好看的故事。" }
-  ];
-
-  sampled.forEach((it, idx) => {
+  sampled.forEach((it) => {
     const dt = String(it.displayTime || "").slice(0, 10);
-    const loc = it.locationCity || "温暖记忆";
-    const pair = dialoguePairs[idx % dialoguePairs.length];
+    const loc = it.locationCity || "美好瞬间";
     scenes.push({
-      kind: "cinema_story_echo",
-      pairedAnimeArt: animeBackdrops[idx % animeBackdrops.length],
-      relPath: it.primaryRelPath,
-      voiceRole: pair.role,
-      speaker: pair.role === "wife" ? "老婆" : "我",
-      atmosphere: idx % 2 === 0 ? "warm_bokeh" : "sakura",
-      memoryStamp: `${dt} · ${loc}`,
-      polaroidNote: `${dt} · ${loc}`,
-      dialogue: pair.line
+      mode: "ending_real_photo",
+      photo: it.primaryRelPath,
+      stamp: `${dt} · ${loc}`,
+      dialogue: "",
+      durationSec: 2.8
     });
   });
 

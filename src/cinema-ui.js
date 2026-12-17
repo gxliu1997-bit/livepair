@@ -354,8 +354,8 @@ export const CINEMA_STUDIO_HTML = String.raw`<!DOCTYPE html>
       <div class="brand">
         <span class="brand-mark">🎬</span>
         <div>
-          <div style="font-size:17px;font-weight:700;">家庭动漫故事电影院 & 分镜台词工作台</div>
-          <div style="font-size:11.5px;color:var(--ink-3);">三角色专属手绘剧情 · 夫妻双人自然对话配音 · 真实拍立得回忆同框</div>
+          <div style="font-size:17px;font-weight:700;">家庭动漫动画片影院 & 台词分镜工作台</div>
+          <div style="font-size:11.5px;color:var(--ink-3);">三角色专属 2D 多层动态动画 · 主线 100% 纯动漫演绎 · 片尾真实照片彩蛋回放</div>
         </div>
       </div>
       <div style="display:flex;gap:8px;flex-wrap:wrap;">
@@ -407,14 +407,14 @@ export const CINEMA_STUDIO_HTML = String.raw`<!DOCTYPE html>
 
     <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;margin-bottom:14px;">
       <div>
-        <strong style="font-size:16px;">✍️ 动漫故事分镜 · 夫妻双人台词 · 同框拍立得照片编辑器</strong>
+        <strong style="font-size:16px;">✍️ 2D 角色动画分镜 · 夫妻双人台词 · 片尾真实照片彩蛋编辑器</strong>
         <div style="font-size:12.3px;color:var(--ink-3);margin-top:2px;">
-          可随时修改每一幕的叙述人（老公男声 / 老婆女声）、动态氛围（飘落银杏 / 樱花 / 海浪星芒 / 夜市暖灯）、拍立得相纸手写注记与台词，保存后点「重新配音并合成」即可更新成片。
+          主线故事全程为纯享 2D 角色动态动画（不穿插真图打断沉浸感），真实照片统一在片尾彩蛋播放；可随时修改每一幕台词或往片尾追加真实照片。
         </div>
       </div>
       <div style="display:flex;gap:8px;flex-wrap:wrap;">
-        <button class="btn btn-sm" onclick="addChapterSlide()">➕ 插入新章节标题卡</button>
-        <button class="btn btn-sm btn-amber" onclick="openPhotoPicker(-1)">➕ 从相册选图插入新故事幕</button>
+        <button class="btn btn-sm" onclick="addChapterSlide()">➕ 插入新章节幕卡</button>
+        <button class="btn btn-sm btn-amber" onclick="openPhotoPicker(-1)">➕ 往片尾彩蛋追加真实照片</button>
         <button class="btn btn-sm btn-primary" onclick="saveCurrentEdits()">💾 保存台词与分镜修改</button>
       </div>
     </div>
@@ -567,25 +567,26 @@ export const CINEMA_STUDIO_HTML = String.raw`<!DOCTYPE html>
       if (!ep || !ep.scenes || !ep.scenes.length) return;
       var sc = ep.scenes[CIN.liveSlideIdx % ep.scenes.length];
       var stage = document.getElementById("liveStage");
-      var isChapter = sc.kind === "act_card" || sc.kind === "cinema_chapter";
+      var isChapter = sc.mode === "chapter_card" || sc.kind === "act_card" || sc.kind === "cinema_chapter";
 
       if (isChapter) {
-        var bgUrl = sc.bgArt ? resolveMediaUrl(sc.bgArt) : "";
+        var bgUrl = resolveMediaUrl(sc.bg || sc.bgArt || "");
         stage.innerHTML = (bgUrl ? '<img class="live-bg-img" style="filter:blur(16px) brightness(0.42);" src="' + bgUrl + '" />' : '')
           + '<div style="position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:36px;">'
-          + '<div style="font-size:14px;font-weight:700;color:#fde68a;letter-spacing:1.2px;margin-bottom:10px;">' + esc(sc.actNum || "") + '</div>'
+          + '<div style="font-size:14px;font-weight:700;color:#fde68a;letter-spacing:1.2px;margin-bottom:10px;">' + esc(sc.kicker || sc.actNum || "") + '</div>'
           + '<div style="font-size:34px;font-weight:800;margin-bottom:14px;">' + esc(sc.title || "") + '</div>'
-          + '<div style="font-size:16px;color:#e2e8f0;max-width:700px;">' + esc(sc.questDesc || "") + '</div>'
+          + '<div style="font-size:16px;color:#e2e8f0;max-width:700px;">' + esc(sc.desc || sc.questDesc || "") + '</div>'
           + (ep.status === "awaiting_wife_photos" && !ep.mp4Exists
               ? '<button class="btn btn-primary" style="margin-top:22px;" onclick="expandWifeAnimeSeason()">✨ 立即扫描相册融合生成番外动漫成片</button>'
               : '')
           + '</div>';
       } else {
-        var artUrl = resolveMediaUrl(sc.pairedAnimeArt || sc.artFile || sc.relPath || "");
+        var artUrl = resolveMediaUrl(sc.bg || sc.photo || sc.pairedAnimeArt || sc.artFile || sc.relPath || "");
+        var stLabel = sc.stamp || sc.memoryStamp || "";
         stage.innerHTML = '<img class="live-bg-img" src="' + artUrl + '" />'
           + '<div style="position:absolute;top:0;left:0;right:0;height:34px;background:#04050a;"></div>'
           + '<div style="position:absolute;bottom:0;left:0;right:0;height:34px;background:#04050a;"></div>'
-          + (sc.memoryStamp ? '<div style="position:absolute;top:46px;left:28px;font-size:13px;font-weight:700;text-shadow:0 2px 6px #000;">' + esc(sc.memoryStamp) + '</div>' : '')
+          + (stLabel ? '<div style="position:absolute;top:46px;left:28px;font-size:13px;font-weight:700;text-shadow:0 2px 6px #000;">' + esc(stLabel) + '</div>' : '')
           + '<div style="position:absolute;left:48px;right:48px;bottom:48px;text-align:center;text-shadow:0 2px 10px #000, 0 0 4px #000;">'
           + '<div style="font-size:19px;font-weight:700;line-height:1.5;">' + esc(sc.dialogue || "") + '</div>'
           + '</div>';
@@ -612,49 +613,67 @@ export const CINEMA_STUDIO_HTML = String.raw`<!DOCTYPE html>
 
       for (var i = 0; i < scenes.length; i++) {
         var sc = scenes[i];
-        var isChapter = sc.kind === "act_card" || sc.kind === "cinema_chapter";
+        var isChapter = sc.mode === "chapter_card" || sc.kind === "act_card" || sc.kind === "cinema_chapter";
+        var isEndingPhoto = sc.mode === "ending_real_photo";
         if (isChapter) {
           html += '<div class="slide-card" style="background:var(--surface-low);">'
             + '<div class="slide-thumb">🎬<br/>章节幕卡<br/>#' + (i + 1) + '</div>'
             + '<div style="flex:1;display:flex;flex-direction:column;gap:6px;">'
-            + '<input class="input" value="' + esc(sc.actNum || "") + '" placeholder="章节序号 (如 第一章 · 求学岁月)" onchange="updateField(' + i + ',\'actNum\',this.value)" />'
+            + '<input class="input" value="' + esc(sc.kicker || sc.actNum || "") + '" placeholder="章节序号" onchange="updateField(' + i + ',\'kicker\',this.value)" />'
             + '<input class="input" style="font-weight:700;" value="' + esc(sc.title || "") + '" placeholder="章节主标题" onchange="updateField(' + i + ',\'title\',this.value)" />'
-            + '<input class="input" value="' + esc(sc.questDesc || "") + '" placeholder="章节导语" onchange="updateField(' + i + ',\'questDesc\',this.value)" />'
+            + '<input class="input" value="' + esc(sc.desc || sc.questDesc || "") + '" placeholder="章节导语" onchange="updateField(' + i + ',\'desc\',this.value)" />'
             + '<div style="display:flex;justify-content:space-between;">'
             + '<button class="btn btn-sm" onclick="moveScene(' + i + ',-1)">↑ 前移</button>'
             + '<button class="btn btn-sm" onclick="moveScene(' + i + ',1)">↓ 后移</button>'
             + '<button class="btn btn-sm btn-rose" onclick="removeScene(' + i + ')">删除</button>'
             + '</div></div></div>';
+        } else if (isEndingPhoto) {
+          var pUrl = resolveMediaUrl(sc.photo || sc.relPath || "");
+          html += '<div class="slide-card" style="border-color:#E6CB97;">'
+            + '<div class="slide-thumb" onclick="openPhotoPicker(' + i + ')" style="cursor:pointer;" title="点击更换片尾彩蛋真实照片">'
+            + '<img src="' + pUrl + '" loading="lazy" />'
+            + '<span style="position:absolute;bottom:0;left:0;right:0;background:rgba(133,81,0,0.86);color:#fff;font-size:10px;padding:2px 0;">片尾真照 #' + (i + 1) + '</span>'
+            + '</div>'
+            + '<div style="flex:1;display:flex;flex-direction:column;gap:6px;">'
+            + '<div style="font-size:11.5px;font-weight:700;color:var(--amber-fg);">📸 片尾真实记忆彩蛋（仅在动画正片结束后播放）</div>'
+            + '<input class="input" value="' + esc(sc.stamp || "") + '" placeholder="照片底部时间与纪念文字" onchange="updateField(' + i + ',\'stamp\',this.value)" />'
+            + '<div style="display:flex;justify-content:space-between;">'
+            + '<button class="btn btn-sm" onclick="openPhotoPicker(' + i + ')">🖼️ 换一张照片</button>'
+            + '<button class="btn btn-sm" onclick="moveScene(' + i + ',-1)">↑</button>'
+            + '<button class="btn btn-sm" onclick="moveScene(' + i + ',1)">↓</button>'
+            + '<button class="btn btn-sm btn-rose" onclick="removeScene(' + i + ')">✕</button>'
+            + '</div></div></div>';
         } else {
-          var animeThumb = resolveMediaUrl(sc.pairedAnimeArt || sc.artFile || sc.relPath || "");
+          var animeThumb = resolveMediaUrl(sc.sp1 || sc.bg || sc.pairedAnimeArt || sc.artFile || "");
           var isWife = sc.voiceRole === "wife" || sc.voiceRole === "female";
-          var fx = sc.atmosphere || "";
+          var fx = sc.fx || sc.atmosphere || "";
           html += '<div class="slide-card">'
-            + '<div class="slide-thumb" onclick="openPhotoPicker(' + i + ')" style="cursor:pointer;" title="点击选择或替换同框真实照片">'
+            + '<div class="slide-thumb">'
             + '<img src="' + animeThumb + '" loading="lazy" />'
-            + '<span style="position:absolute;bottom:0;left:0;right:0;background:rgba(25,28,25,0.78);color:#fff;font-size:10px;padding:2px 0;">' + (sc.relPath ? "动漫+真图 #" : "纯动漫 #") + (i + 1) + '</span>'
+            + '<span style="position:absolute;bottom:0;left:0;right:0;background:rgba(27,107,80,0.88);color:#fff;font-size:10px;padding:2px 0;">2D 角色动画 #' + (i + 1) + '</span>'
             + '</div>'
             + '<div style="flex:1;display:flex;flex-direction:column;gap:5px;">'
             + '<div style="display:flex;gap:5px;">'
             + '<select class="select" style="width:52%;font-weight:600;" onchange="updateField(' + i + ',\'voiceRole\',this.value)">'
-            + '<option value="male"' + (!isWife ? " selected" : "") + '>🎙️ 男主叙述 (老公自然男声)</option>'
-            + '<option value="wife"' + (isWife ? " selected" : "") + '>🎙️ 女主叙述 (老婆温柔女声)</option>'
+            + '<option value="male"' + (!isWife ? " selected" : "") + '>🎙️ 男主配音 (老公自然男声)</option>'
+            + '<option value="wife"' + (isWife ? " selected" : "") + '>🎙️ 女主配音 (老婆温柔女声)</option>'
             + '</select>'
-            + '<select class="select" style="width:48%;" onchange="updateField(' + i + ',\'atmosphere\',this.value)">'
+            + '<select class="select" style="width:48%;" onchange="updateField(' + i + ',\'fx\',this.value)">'
             + '<option value="ginkgo"' + (fx === "ginkgo" ? " selected" : "") + '>🍂 金秋飘落银杏</option>'
             + '<option value="sakura"' + (fx === "sakura" ? " selected" : "") + '>🌸 春风漫天花瓣</option>'
             + '<option value="sea_sparkle"' + (fx === "sea_sparkle" ? " selected" : "") + '>🌊 海岸波光星芒</option>'
             + '<option value="warm_bokeh"' + (fx === "warm_bokeh" ? " selected" : "") + '>🏮 暖夜灯火散景</option>'
-            + '<option value="snow"' + (fx === "snow" ? " selected" : "") + '>❄️ 高原晨光微雪</option>'
+            + '<option value="speed_bokeh"' + (fx === "speed_bokeh" ? " selected" : "") + '>🏍️ 追风流光残影</option>'
+            + '<option value="rain_fan"' + (fx === "rain_fan" ? " selected" : "") + '>🌧️ 夜雨旋转吊扇</option>'
+            + '<option value="code_monitors"' + (fx === "code_monitors" ? " selected" : "") + '>💻 动态代码屏幕</option>'
             + '</select>'
             + '</div>'
-            + '<input class="input" value="' + esc(sc.polaroidNote || sc.memoryStamp || "") + '" placeholder="拍立得相纸手写回忆注记 (如 2022.10 · 厦门海鲜大排档)" onchange="updateField(' + i + ',\'polaroidNote\',this.value);updateField(' + i + ',\'memoryStamp\',this.value)" />'
-            + '<textarea class="textarea" placeholder="夫妻故事对白 / 旁白台词" onchange="updateField(' + i + ',\'dialogue\',this.value)">' + esc(sc.dialogue || "") + '</textarea>'
+            + '<input class="input" value="' + esc(sc.stamp || sc.memoryStamp || "") + '" placeholder="左上角场景角标 (如 泰国曼谷 · 晚高峰坐摩的追风)" onchange="updateField(' + i + ',\'stamp\',this.value)" />'
+            + '<textarea class="textarea" placeholder="角色动画配音与电影字幕台词" onchange="updateField(' + i + ',\'dialogue\',this.value)">' + esc(sc.dialogue || "") + '</textarea>'
             + '<div style="display:flex;justify-content:space-between;">'
-            + '<button class="btn btn-sm" onclick="openPhotoPicker(' + i + ')">🖼️ 选同框真图</button>'
-            + '<button class="btn btn-sm" onclick="moveScene(' + i + ',-1)">↑</button>'
-            + '<button class="btn btn-sm" onclick="moveScene(' + i + ',1)">↓</button>'
-            + '<button class="btn btn-sm btn-rose" onclick="removeScene(' + i + ')">✕</button>'
+            + '<button class="btn btn-sm" onclick="moveScene(' + i + ',-1)">↑ 前移</button>'
+            + '<button class="btn btn-sm" onclick="moveScene(' + i + ',1)">↓ 后移</button>'
+            + '<button class="btn btn-sm btn-rose" onclick="removeScene(' + i + ')">✕ 删除</button>'
             + '</div></div></div>';
         }
       }
@@ -688,14 +707,14 @@ export const CINEMA_STUDIO_HTML = String.raw`<!DOCTYPE html>
       var ep = CIN.episodes[CIN.activeIdx];
       if (!ep) return;
       ep.scenes.push({
-        kind: "cinema_chapter",
-        actNum: "新章节",
-        title: "新的故事篇章",
-        questDesc: "写下这一段岁月的导语",
-        durationSec: 3.5
+        mode: "chapter_card",
+        kicker: "新章节",
+        title: "新的动画篇章",
+        desc: "写下这一段岁月的导语",
+        durationSec: 3.4
       });
       renderStoryboard();
-      toast("已插入新章节标题卡");
+      toast("已插入新章节幕卡");
     }
 
     async function saveCurrentEdits() {
@@ -805,27 +824,20 @@ export const CINEMA_STUDIO_HTML = String.raw`<!DOCTYPE html>
       var ep = CIN.episodes[CIN.activeIdx];
       if (!ep) return;
       if (CIN.pickerTargetSlideIdx >= 0 && ep.scenes[CIN.pickerTargetSlideIdx]) {
-        ep.scenes[CIN.pickerTargetSlideIdx].kind = "cinema_story_echo";
-        ep.scenes[CIN.pickerTargetSlideIdx].relPath = rel;
-        if (badge) {
-          ep.scenes[CIN.pickerTargetSlideIdx].memoryStamp = badge;
-          ep.scenes[CIN.pickerTargetSlideIdx].polaroidNote = badge;
-        }
+        ep.scenes[CIN.pickerTargetSlideIdx].mode = "ending_real_photo";
+        ep.scenes[CIN.pickerTargetSlideIdx].photo = rel;
+        if (badge) ep.scenes[CIN.pickerTargetSlideIdx].stamp = badge;
       } else {
         ep.scenes.push({
-          kind: "cinema_story_echo",
-          pairedAnimeArt: "story_11_lawn_wedding.jpg",
-          relPath: rel,
-          voiceRole: "wife",
-          atmosphere: "warm_bokeh",
-          memoryStamp: badge || "温暖回忆",
-          polaroidNote: badge || "温暖回忆",
-          dialogue: "写下这张照片背后的故事台词，保存后点击「重新配音并合成」即可自动配音成片。"
+          mode: "ending_real_photo",
+          photo: rel,
+          stamp: badge || "真实岁月记忆",
+          durationSec: 2.9
         });
       }
       closePicker();
       renderStoryboard();
-      toast("🖼️ 已关联真实照片！保存并重新合成即可在片中呈现同框拍立得。");
+      toast("📸 已追加到片尾真实照片彩蛋区！保存并重新合成即可生效。");
     }
 
     loadStore();
