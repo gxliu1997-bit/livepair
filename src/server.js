@@ -50,6 +50,12 @@ import {
   saveCinemaStore,
   renderCinemaFilmToMp4
 } from "./cinema-studio.js";
+import {
+  loadAnimeEpisodesStore,
+  saveAnimeEpisodesStore,
+  renderAnimeEpisodeToMp4,
+  buildWifeCoopEpisodeFromVault
+} from "./anime-story-engine.js";
 import { CINEMA_STUDIO_HTML } from "./cinema-ui.js";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -452,6 +458,75 @@ export function createLivePairServer(options = {}) {
         const filmId = String(body.filmId || "").trim();
         const result = await renderCinemaFilmToMp4(vault, filmId);
         sendJson(res, { ok: true, result, store: loadCinemaStore(vault) });
+        return;
+      }
+
+      // ==================== 2D ANIME STORY SERIES & WIFE-PHOTO EXPANSION (/api/cinema/anime/*) ====================
+      if (pathname === "/api/cinema/anime/store" && method === "GET") {
+        const vault = path.resolve(String(url.searchParams.get("vault") || activeVaultDir));
+        sendJson(res, { ok: true, store: loadAnimeEpisodesStore(vault) });
+        return;
+      }
+
+      if (pathname === "/api/cinema/anime/save" && method === "POST") {
+        const body = await readJsonBody(req);
+        const vault = path.resolve(String(body.vaultDir || activeVaultDir));
+        const store = loadAnimeEpisodesStore(vault);
+        const updatedEp = body.episode;
+        if (!updatedEp || !updatedEp.id) {
+          sendJson(res, { ok: false, error: "无效的动漫番剧数据" }, 400);
+          return;
+        }
+        const eIdx = store.episodes.findIndex((e) => e.id === updatedEp.id);
+        if (eIdx >= 0) store.episodes[eIdx] = updatedEp;
+        else store.episodes.push(updatedEp);
+        saveAnimeEpisodesStore(vault, store);
+        sendJson(res, { ok: true, store: loadAnimeEpisodesStore(vault) });
+        return;
+      }
+
+      if (pathname === "/api/cinema/anime/render" && method === "POST") {
+        const body = await readJsonBody(req);
+        const vault = path.resolve(String(body.vaultDir || activeVaultDir));
+        const episodeId = String(body.episodeId || "").trim();
+        const result = await renderAnimeEpisodeToMp4(vault, episodeId);
+        sendJson(res, { ok: true, result, store: loadAnimeEpisodesStore(vault) });
+        return;
+      }
+
+      if (pathname === "/api/cinema/anime/expand-wife" && method === "POST") {
+        const body = await readJsonBody(req);
+        const vault = path.resolve(String(body.vaultDir || activeVaultDir));
+        const index = loadVaultIndex(vault);
+        const built = buildWifeCoopEpisodeFromVault(vault, index.items || []);
+        const store = loadAnimeEpisodesStore(vault);
+        let ep2 = store.episodes.find((e) => e.id === "ep2_wife_coop");
+        if (!ep2) {
+          ep2 = {
+            id: "ep2_wife_coop",
+            mp4FileName: "02_双人羁绊物语_动漫故事第二季.mp4",
+            title: "《双人副本：跨越山海的羁绊物语》",
+            accent: "#f472b6"
+          };
+          store.episodes.push(ep2);
+        }
+        ep2.status = "ready";
+        ep2.seasonLabel = `第二季 · 女主与双人羁绊番剧 (已融合 ${built.matchedCount} 张双视角记忆碎片)`;
+        ep2.subtitle = `已从相册智能提取 ${built.sampledCount} 幕关键记忆并编排二次元双人剧情与声优台词`;
+        ep2.scenes = built.scenes;
+        saveAnimeEpisodesStore(vault, store);
+
+        let renderResult = null;
+        if (body.autoRender !== false) {
+          renderResult = await renderAnimeEpisodeToMp4(vault, "ep2_wife_coop");
+        }
+        sendJson(res, {
+          ok: true,
+          matchedCount: built.matchedCount,
+          sampledCount: built.sampledCount,
+          renderResult,
+          store: loadAnimeEpisodesStore(vault)
+        });
         return;
       }
 

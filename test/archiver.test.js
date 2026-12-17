@@ -426,6 +426,33 @@ test("LivePair v2.0 end-to-end: GPS city recognition, burst folding, NTFS hardli
       const cinStore = await (await fetch(`${base}/api/cinema/store`)).json();
       assert.equal(cinStore.ok, true);
       assert.equal(cinStore.store.films.length, 3);
+
+      // 5j. 2D Anime Story Series & Wife-Photo Expansion (/api/cinema/anime/*)
+      const animeStore = await (await fetch(`${base}/api/cinema/anime/store`)).json();
+      assert.equal(animeStore.ok, true);
+      assert.equal(animeStore.store.episodes.length, 2);
+
+      // Simulate importing a wife iPhone photo (>120KB) and expanding Season 2 script
+      const wifeIphonePayload = Buffer.concat([honeymoonJpg, Buffer.alloc(130000, 0x66)]);
+      await fetch(`${base}/api/sync/push`, {
+        method: "POST",
+        headers: {
+          "X-Filename": encodeURIComponent("WIFE_IPHONE_COUPLE_01.JPG"),
+          "X-Album-Name": encodeURIComponent("老婆iPhone相册")
+        },
+        body: wifeIphonePayload
+      });
+
+      const expandRes = await (await fetch(`${base}/api/cinema/anime/expand-wife`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ autoRender: false })
+      })).json();
+      assert.equal(expandRes.ok, true);
+      assert.equal(expandRes.matchedCount >= 1, true);
+      const ep2 = expandRes.store.episodes.find((e) => e.id === "ep2_wife_coop");
+      assert.equal(ep2.status, "ready");
+      assert.equal(ep2.scenes.length >= 3, true);
     } finally {
       await new Promise((resolve) => srv.close(resolve));
     }
